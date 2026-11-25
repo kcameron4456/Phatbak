@@ -22,7 +22,8 @@ typedef vector <string> vecstr;
 
 typedef enum {
     CompType_NONE = 0,
-    CompType_ZTSD,
+    Comptype_ZSTD,
+    Comptype_LZ4,
     CompType_NULL,  // marks end of list
 } eCompType;
 

@@ -306,7 +306,7 @@ namespace Utils {
         system_clock::time_point Time (dur);
         time_t Time_t = system_clock::to_time_t(Time);
         string Result(30, '\0');
-        strftime (Result.data(), Result.size(), "%Y_%m_%d_%H%M_%S", std::localtime(&Time_t));
+        strftime (Result.data(), Result.size(), "%Y%m%d_%H%M%S", std::localtime(&Time_t));
 
         return Result.c_str();
     }

@@ -10,7 +10,7 @@ using namespace std;
 constexpr const char CompFlagUnComp = 'U';  // in file list and finfo, signifies uncompressed block
 constexpr const char CompFlagComp   = 'C';  // in file list and finfo, signifies compressed block
 
-constexpr const char *CompNames [] = {"none", "zstd"};
+constexpr const char *CompNames [] = {"none", "zstd", "lz4"};
 
 class Opts; // needed by circular header dependecies
 
@@ -27,6 +27,8 @@ namespace Comp {
 
     void        Compress_ZSTD (const string &InStr, string &OutStr);
     void      DeCompress_ZSTD (const string &InStr, string &OutStr);
+    void        Compress_LZ4  (const string &InStr, string &OutStr);
+    void      DeCompress_LZ4  (const string &InStr, string &OutStr);
 };
 
 

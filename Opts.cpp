@@ -67,7 +67,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     Operation       = DoUndef;
     ShowFiles       = 0;
     NumThreads      = 100;
-    CompType        = CompType_ZTSD;
+    CompType        = Comptype_ZSTD;
     CompLevel       = 2;
     ChunkSize       = 1 << 18;
     HashType        = HashType_MD5;

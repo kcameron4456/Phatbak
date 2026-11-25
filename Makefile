@@ -19,7 +19,8 @@ endif
 CXXFLAGS =
 CPPVERSION = -std=c++23
 CPPFLAGS += $(CPPVERSION) $(MYCFLAGS)
-LDFLAGS  += $(CPPVERSION) -lpthread -lstdc++fs -lzstd -lmhash
+LDFLAGS  += $(CPPVERSION) -lpthread -lstdc++fs -lmhash
+LDFLAGS  += -lzstd -llz4
 LDFLAGS  += -lstdc++exp # needed for now for c++23 stdlib stacktrace
 LDFLAGS  += -rdynamic
 LDFLAGS  += -lacl
