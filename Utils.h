@@ -22,11 +22,14 @@ namespace Utils {
     // join multiple strings into one with optional separater
     string JoinStrs (const vecstr &Parts, const string &Sep = "");
 
-    // create full path name to file without extraneous relatime paths (don't prepend CWD)
+    // create full path name to file without extraneous relative paths (don't prepend CWD)
     string CanonizeFileNameNoCWD (const string &RawName);
 
-    // create full path name to file without extraneous relatime paths 
+    // create full path name to file without extraneous relative paths 
     string CanonizeFileName (const string &RawName, const string &CWD = "");
+
+    // get canonical full path expressed as a list of parts
+    vecstr CanonizeFileNameToParts (const string &RawName);
 
     // open file stream for input
     fstream OpenReadStream (const string &Name);
@@ -115,5 +118,17 @@ namespace Utils {
 
     // set file acls from acrhived text string version
     void SetFileAcls (const string &Name, u16 Perm, const string &Acls);
+
+    // split file hier name into path and short name
+    void SplitFileName (const string &RawName, string &DirPart, string &FilePart);
+
+    // extract only path name from file hier path
+    string GetPathName (const string &RawName);
+
+    // extract only short name from file hier path
+    string GetLeafName (const string &RawName);
+
+    // test if named file is a CACHEDIR tag
+    bool IsCacheDirTag (const string &Name);
 }
 #endif // UTILS_H

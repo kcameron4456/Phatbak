@@ -57,65 +57,20 @@ namespace Utils {
 
     string CanonizeFileNameNoCWD (const string &RawName) {
         return fs::weakly_canonical (RawName);
-        // switch to using stdlib version
-        //if (RawName == "")
-        //    return "";
-
-        //// remember if the name starts with /
-        //bool abs = RawName[0] == '/';
-
-        //// tokenize by spliting on "/"
-        //vecstr Toks = SplitStr (RawName, "/");
-
-        //// discard all instances of "", ".", and "dir/.."
-        //for (auto itr = Toks.begin(); itr < Toks.end(); itr++) {
-        //    if (*itr == "" || *itr == ".") {
-        //        Toks.erase (itr);
-        //        itr --;
-        //    } else if (*itr == "..") {
-        //        if (itr == Toks.begin()) {
-        //            // handle .. at beginning
-        //            Toks.erase (itr);
-        //            itr --;
-        //        } else {
-        //            Toks.erase (itr-1, itr+1);
-        //            itr -= 2;
-        //        }
-        //    }
-        //}
-
-        //// assemble the full path from the components
-        //string CanName = JoinStrs (Toks, "/");
-
-        //// restore leading /
-        //if (abs)
-        //    CanName.insert (0, 1, '/');
-
-        //return CanName;
     }
 
     string CanonizeFileName (const string &RawName, const string &CWD) {
         return fs::canonical (RawName);
-        // switch to using stdlib version
-        //string FullName;
-        //
-        //// prepend current directory to name, if needed
-        //if (RawName[0] == '/') {
-        //    FullName = RawName;
-        //} else {
-        //    string CwdStr;
-        //    if (CWD.size()==0) {
-        //        char cwd [4000];
-        //        if (getcwd (cwd, sizeof(cwd)) == NULL)
-        //            THROW_PBEXCEPTION ("getcwd failed: ");
-        //        CwdStr = string (cwd);
-        //    } else {
-        //        CwdStr = CWD;
-        //    }
-        //    FullName = CwdStr + "/" + RawName;
-        //}
-        //
-        //return CanonizeFileNameNoCWD (FullName);
+    }
+
+    vecstr CanonizeFileNameToParts (const string &RawName) {
+        string CanonName = CanonizeFileName (RawName);
+        vecstr PartsRaw = SplitStr (CanonName, "/");
+        vecstr Parts;
+        for (auto Part : PartsRaw)
+            if (Part.size())
+                Parts.push_back(Part);
+        return Parts;
     }
 
     fstream OpenReadStream (const string &Name) {
@@ -168,7 +123,7 @@ namespace Utils {
 
     int ReadBinary (FILE *F, string &Str, int MaxSize) {
         assert (F);
-        Str.resize(MaxSize);
+        Str.reserve(MaxSize);
         int Size = ReadBinary (F, Str.data(), MaxSize);
         Str.resize (Size);
         return Size;
@@ -488,5 +443,53 @@ namespace Utils {
                 fprintf (stderr, "Can't set acl for file: %s: %s\n", Name.c_str(), strerror(errno));
             acl_free (acl);
         }
+    }
+
+    void SplitFileName (const string &RawName, string &Path, string &Name) {
+        // split into path and leaf names
+        // leaf is just the part after the last "/"
+        int LastSlash = RawName.rfind ('/');
+        Path = RawName.substr (0,LastSlash);
+        Name = RawName.substr (LastSlash+1);
+    }
+
+    string GetPathName (const string &RawName) {
+        string Path, Short;
+        SplitFileName (RawName, Path, Short);
+        return Path;
+    }
+
+    string GetLeafName (const string &RawName) {
+        string Path, Short;
+        SplitFileName (RawName, Path, Short);
+        return Short;
+    }
+
+    bool IsCacheDirTag (const string &Name) {
+        // do quick check of last letter to speed up 99.9% of checks
+        if (Name.back() != 'G')
+            return false;
+
+        // name must match
+        string LeafName = GetLeafName (Name);
+        if (LeafName != "CACHEDIR.TAG")
+            return false;
+
+        // must be file type (not a symlink)
+        struct stat Stats;
+        if (lstat (Name.c_str(), &Stats) < 0)
+            THROW_PBEXCEPTION_IO ("Can't stat file: %s", Name.c_str());
+        if (!S_ISREG(Stats.st_mode))
+            return false;
+
+        // contents must match
+        auto TagFile = OpenReadBin (Name);
+        string Buf;
+        Buf.reserve(44);
+        if (ReadBinary (TagFile, Buf, 43) != 43)
+            return false;
+        Buf[43] = 0;
+        fclose (TagFile);
+        return Buf == "Signature: 8a477f597d28d172789f06886806bc55";
     }
 }

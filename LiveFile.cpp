@@ -193,14 +193,6 @@ vecstr LiveFile::GetSubs () {
     return Subs;
 }
 
-void SplitFileName (const string &RawName, string &Path, string &Name) {
-    // split into path and leaf names
-    // leaf is just the part after the last "/"
-    int LastSlash = RawName.rfind ('/');
-    Path = RawName.substr (0,LastSlash);
-    Name = RawName.substr (LastSlash+1);
-}
-
 void LiveFile::OpenRead () {
     F = OpenReadBin (Name);
     assert (F);

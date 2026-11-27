@@ -11,7 +11,7 @@ MYCFLAGS  = -Wall -Werror -Wno-error=parentheses
 DBGMSG = -DDBGMSG
 ifdef DBG
     # DBG=1 creates debuggable code else fastest
-    MYCFLAGS  += -g -O0 -fweb $(DBGMSG) -DLOCKCHECK
+    MYCFLAGS  += -g -O0 -fweb $(DBGMSG) -DLOCKCHECK -D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC
 else
     MYCFLAGS  += -O3 -funroll-loops -finline-functions -fno-diagnostics-color -DNDEBUG
 endif

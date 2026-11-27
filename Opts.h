@@ -37,6 +37,8 @@ class Opts {
     string    ExtractTarget;    // directory into which to place files extracted from an Archive
     bool      Rebase;           // true to force a new base archive on create
     string    BaseArchive;      // user-specified base archive
+    bool      ExcludeCaches;    // Don't backup dirs containing CACHEDIR.TAG (same as borg --exclude-caches)
+    bool      KeepExcludeTags;  // Backup CACHEDIR.TAG file when ExcludeCaches is set (same as borg --keep-exclude-tags)
     bool      DebugPrint;       // true output trace info for debug
 
     enum OpEnum { DoUndef = 0

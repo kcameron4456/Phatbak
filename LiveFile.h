@@ -56,6 +56,4 @@ class LiveFile {
     void     Write     (char         *Buf, int BufSize);
 };
 
-void SplitFileName (const string &RawName, string &DirPart, string &FilePart);
-
 #endif // LIVEFILE_H

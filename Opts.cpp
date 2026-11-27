@@ -124,22 +124,24 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
         bool   TmpBool;
         static_cast<void>(TmpBool);  // prevent unused variable error
         string TmpStr;
-        PARSE_MinusFlg ("-v"                , ShowFiles  , )
-        PARSE_MinusFlg ("-D"                , ArchDiag   , )
-        PARSE_MinusVal ("-T"                , "%d"       , &NumThreads,)
-        PARSE_MinusStr ("--CompType"        , TmpStr     , CompType = Comp::CompNameToEnum(TmpStr);)
-        PARSE_MinusVal ("--CompLevel"       , "%d"       , &CompLevel,)
-        PARSE_MinusStr ("--HashType"        , TmpStr     , HashType = HashNameToEnum(TmpStr);)
-        PARSE_MinusVal ("--ChunkSize"       , "%d"       , &ChunkSize,)
-        PARSE_MinusVal ("--BlockNumModulus" , "%d"       , &BlockNumModulus,)
-        PARSE_MinusFlg ("--Rebase"          , Rebase     , )
-        PARSE_MinusStr ("--BaseArchive"     , BaseArchive, )
-        PARSE_MinusFlg ("-h"                , TmpBool    , PrintHelp();)
-        PARSE_MinusFlg ("-help"             , TmpBool    , PrintHelp();)
-        PARSE_MinusFlg ("--help"            , TmpBool    , PrintHelp();)
-        PARSE_MinusFlg ("-version"          , TmpBool    , PrintVersion();)
-        PARSE_MinusFlg ("--version"         , TmpBool    , PrintVersion();)
-        PARSE_MinusFlg ("--debug"           , DebugPrint , )
+        PARSE_MinusFlg ("-v"                 , ShowFiles      , )
+        PARSE_MinusFlg ("-D"                 , ArchDiag       , )
+        PARSE_MinusVal ("-T"                 , "%d"           , &NumThreads,)
+        PARSE_MinusStr ("--CompType"         , TmpStr         , CompType = Comp::CompNameToEnum(TmpStr);)
+        PARSE_MinusVal ("--CompLevel"        , "%d"           , &CompLevel,)
+        PARSE_MinusStr ("--HashType"         , TmpStr         , HashType = HashNameToEnum(TmpStr);)
+        PARSE_MinusVal ("--ChunkSize"        , "%d"           , &ChunkSize,)
+        PARSE_MinusVal ("--BlockNumModulus"  , "%d"           , &BlockNumModulus,)
+        PARSE_MinusFlg ("--Rebase"           , Rebase         , )
+        PARSE_MinusStr ("--BaseArchive"      , BaseArchive    , )
+        PARSE_MinusFlg ("--exclude-caches"   , ExcludeCaches  , ) // keep borg names for these args
+        PARSE_MinusFlg ("--keep-exclude-tags", KeepExcludeTags, )
+        PARSE_MinusFlg ("-h"                 , TmpBool        , PrintHelp();)
+        PARSE_MinusFlg ("-help"              , TmpBool        , PrintHelp();)
+        PARSE_MinusFlg ("--help"             , TmpBool        , PrintHelp();)
+        PARSE_MinusFlg ("-version"           , TmpBool        , PrintVersion();)
+        PARSE_MinusFlg ("--version"          , TmpBool        , PrintVersion();)
+        PARSE_MinusFlg ("--debug"            , DebugPrint     , )
 
         ArgError(arg);
     }
@@ -227,6 +229,8 @@ string Opts::OptsString () {
     F << "   CompType        = " << CompNames[CompType]             << endl;
     F << "   CompLevel       = " << CompLevel                       << endl;
     F << "   ShowFiles       = " << ShowFiles                       << endl;
+    F << "   ExcludeCaches   = " << ExcludeCaches                   << endl;
+    F << "   KeepExcludeTags = " << KeepExcludeTags                 << endl;
     F << "   DebugPrint      = " << DebugPrint                      << endl;
     return F.str();
 }

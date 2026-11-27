@@ -94,15 +94,19 @@ For create operation, force a new base archive (instead of using existing archiv
 .in -.5i
 --BaseArchive <base>
 .in +.5i
-For create operation, use the specified base archive instead of the automatically seleceted latest archive.
+For create operation, use the specified base archive instead of the automatically selected latest archive.
 .in -.5i
 --CompType <type>
 .in +.5i
-Type of compression to use.  Currently, only zstd compression is supported.  Defaults to "zstd".  Use "none" for uncompressed archive.
+Type of compression to use. One of "none, zstd, lz4".  Defaults to "zstd".  Use "none" for uncompressed archive.
 .in -.5i
 --CompLevel <level>
 .in +.5i
 Amount of compression effort to use.  Defaults to "2".
+.br
+For zstd, valid efforts are 1 to 22.    Higher numbers give better compression but slower speed.
+.br
+For lz4,  valid efforts are 1 to 65535. Higher numbers give faster speed but worse compression.
 .in -.5i
 --HashType <type>
 .in +.5i
@@ -119,6 +123,14 @@ Directory to be created for extracted files.  Default is "./PhatBakExtract".
 --BlockNumModulus <modulus>
 .in +.5i
 Integer used to divide data blocks into directories and file names.  Determines tha maximum number of files or directories within each level of archive "FInfo" and "Chunks" dirs.  Default is "100".
+.in -.5i
+--exclude-caches
+.in +.5i
+Causes PhatBak to exclude contents of directories in which a properly formatted CACHEDIR.TAG file exists.
+.in -.5i
+--keep-exclude-tags
+.in +.5i
+When --exclude-caches is given, backup only CACHEDIR.TAG in cache directories.
 .in -.5i
 -h
 .br

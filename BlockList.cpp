@@ -18,128 +18,122 @@ BlockList::~BlockList () {
 }
 
 // allocate a block index
-// always allocate the lowest availabel index
+// always allocate the lowest available index
 i64 BlockList::Alloc () {
     unique_lock<recursive_mutex> lock(Mtx);
 
-    // create at head of list if idx 0 isn't allocated
-    if (Ranges.size() == 0 || Ranges [0].min > 1) {
+    i64 BlkIdx;
+    if (Ranges.size() == 0 || Ranges [0].min != 0) {
+        // create at head of list if idx 0 isn't allocated
         // create first allocated range
         Ranges.insert (Ranges.begin(), BlockRangeTuple (0,0));
-        DBG ("BlockList::Alloc Idx=0\n");
-        return 0;
+        BlkIdx = 0;
+        DBG ("BlockList::Alloc BlkIdx=0\n");
+    } else {
+        // extent first range (thereby allocating a new block from the new max index)
+        BlkIdx = ++Ranges[0].max;
     }
-
-    BlockRangeTuple &Range = Ranges[0];
-
-    // allocate from beginning of first range if there's room
-    if (Range.min == 1) {
-        Range.min = 0;
-        DBG ("BlockList::Alloc Idx=0\n");
-        return 0;
-    }
-
-    // allocate at the end of the first range
-    i64 Idx = ++Range.max;
 
     // see if we need to merge with the next range
     if (Ranges.size() > 1) {
+        BlockRangeTuple &Range    = Ranges[0];
         BlockRangeTuple &RangeNxt = Ranges[1];
-        if (Idx >= RangeNxt.min)
-            THROW_PBEXCEPTION ("Block Allocation list corrupted. Idx:%" PRId64 " NextMin:%" PRId64, Idx, RangeNxt.min);
-        if (Idx == RangeNxt.min-1) {
+        if (BlkIdx >= RangeNxt.min)
+            THROW_PBEXCEPTION ("Block Allocation list corrupted. BlkIdx:%" PRId64 " NextMin:%" PRId64, BlkIdx, RangeNxt.min);
+        if (BlkIdx == RangeNxt.min-1) {
             // merge ranges 0 and 1
             Range.max = RangeNxt.max;
             Ranges.erase (Ranges.begin()+1);
         }
     }
 
-    DBG ("BlockList::Alloc Idx=%ld\n", Idx);
-    return Idx;
+    DBG ("BlockList::Alloc BlkIdx=%ld\n", BlkIdx);
+    return BlkIdx;
 }
 
 // free a block index from the allocated blocks
-void BlockList::Free (i64 Idx) {
+void BlockList::Free (i64 BlkIdx) {
     unique_lock<recursive_mutex> lock(Mtx);
-    assert (Idx >= 0);
+    assert (BlkIdx >= 0);
 
     // find the range containing the block index
-    i64 RangeIdx = Search (Idx);
-    BlockRangeTuple Range = Ranges[RangeIdx];
-    if (RangeIdx >= 0)
-        Range = Ranges[RangeIdx];
-    if (RangeIdx < 0 || Range.max < Idx)
-        THROW_PBEXCEPTION ("BlockList::Free (%s) Attempt to free unallocated index: %" PRId64, TopDir.c_str(), Idx);
+    i64 RangeIdx = FindRange (BlkIdx);
+    if (RangeIdx < 0)
+        THROW_PBEXCEPTION ("BlockList::Free (%s) Attempt to free unallocated index: %" PRId64, TopDir.c_str(), BlkIdx);
+    BlockRangeTuple &Range = Ranges[RangeIdx];
+    assert (BlkIdx >= Range.min && BlkIdx <= Range.max);
 
-    if (Range.min == Idx) {
+    if (Range.min == BlkIdx) {
         // free from low end of range
         Range.min++;
-    } else if (Range.max == Idx) {
+    } else if (Range.max == BlkIdx) {
         // free from high end of range
         Range.max--;
     } else {
         // free from inside range
 
         // split the range into two ranges
-        BlockRangeTuple RNext (Idx+1, Range.max);
+        BlockRangeTuple RNext (BlkIdx+1, Range.max);
         Ranges.insert (Ranges.begin()+RangeIdx+1, RNext);
 
-        Range.max = Idx-1;
+        // insert may have broken the previous Range reference
+        Range = Ranges[RangeIdx];
+
+        // remove the Block from the range
+        Range.max = BlkIdx-1;
     }
 
     // delete the range if its empty
-    if (Range.min > Range.max) {
+    if (Range.min > Range.max)
         Ranges.erase(Ranges.begin()+RangeIdx);
-    } else {
-        Ranges [RangeIdx] = Range;
-    }
 }
 
-bool BlockList::IsAllocated (i64 Idx) {
+bool BlockList::IsAllocated (i64 BlkIdx) {
     unique_lock<recursive_mutex> lock(Mtx);
-    assert (Idx >= 0);
+    assert (BlkIdx >= 0);
 
     // find the range containing the block index
-    i64 RangeIdx = Search (Idx);
+    i64 RangeIdx = FindRange (BlkIdx);
     if (RangeIdx < 0)
         return false;
 
     BlockRangeTuple Range = Ranges[RangeIdx];
     assert (Range.min <= Range.max);
-    assert (Range.min <= Idx);
-    return Range.max >= Idx;
+    assert (Range.min <= BlkIdx);
+    return Range.max >= BlkIdx;
 }
 
 // mark a block as allocated
-void BlockList::MarkAllocated (i64 Idx) {
+void BlockList::MarkAllocated (i64 BlkIdx) {
     unique_lock<recursive_mutex> lock(Mtx);
-    assert (Idx >= 0);
+    assert (BlkIdx >= 0);
 
-    i64 RangeIdx = Search (Idx);
+    i64 RangeIdx = FindRange (BlkIdx);
 
     BlockRangeTuple Range;
     if (RangeIdx < 0) {
         // create new first range
-        Range = {Idx, Idx};
+        Range = {BlkIdx, BlkIdx};
         RangeIdx = 0;
         Ranges.insert (Ranges.begin(), 1, Range);
     } else {
         Range = Ranges [RangeIdx];
-        if (Range.max >= Idx)
-            THROW_PBEXCEPTION ("BlockList::MarkAllocated: Attempt to mark allocated index: %" PRId64, Idx);
+        if (Range.max >= BlkIdx)
+            THROW_PBEXCEPTION ("BlockList::MarkAllocated: Attempt to reallocate index: %" PRId64, BlkIdx);
 
-        if (Idx == Range.max+1) {
+        if (BlkIdx == Range.max+1) {
             // merge with previous range
-            Range.max = Idx;
+            Range.max = BlkIdx;
         } else {
             // create a new range
             RangeIdx ++;
 
-            Range = {Idx, Idx};
+            Range = {BlkIdx, BlkIdx};
             Ranges.insert (Ranges.begin() + RangeIdx, 1, Range);
         }
     }
 
+    // merge the range with the next, if needed
     i64 RangeIdxNxt = RangeIdx + 1;
     if ((size_t)RangeIdxNxt < Ranges.size()) {
         BlockRangeTuple NxtRange = Ranges [RangeIdxNxt];
@@ -154,34 +148,52 @@ void BlockList::MarkAllocated (i64 Idx) {
     Ranges[RangeIdx] = Range;
 }
 
-// find the last tuple whose max value is less than or equal to a given index
-i64 BlockList::Search (i64 Idx) const {
-    assert (Idx >= 0);
-    return Search (Idx, 0, Ranges.size()-1);
+// find the last tuple which contains or preceeds the given block index
+i64 BlockList::FindRange (i64 BlkIdx) const {
+    assert (BlkIdx >= 0);
+    auto RIdx = FindRange (BlkIdx, 0, Ranges.size()-1);
+    assert (RIdx < 0 ||
+            ( RIdx < (i64)Ranges.size()   && BlkIdx >= Ranges[RIdx]  .min &&
+             (RIdx > (i64)Ranges.size()-2 || BlkIdx  < Ranges[RIdx+1].min)
+            )
+           );
+    return RIdx;
 }
 
-i64 BlockList::Search (i64 Idx, i64 Start, i64 End) const {
+// find the last tuple which contains or preceeds the given block index
+// (whithin a given extent of range indices)
+i64 BlockList::FindRange (i64 BlkIdx, i64 Start, i64 End) const {
+    assert (Start >= 0);
+    assert (End < (i64)Ranges.size());
+
+    // make it a bit easier for the caller
     if (Start > End)
         return -1;
 
-    // Note: binary search
+    // if the index in not in the Start range or any of those following, the search fails
+    auto &StartRange = Ranges[Start];
+    if (BlkIdx < StartRange.min)
+        return -1;
 
-    // check the middle of the search range
-    i64   Mid     = (Start + End) / 2;
-    i64   MidNxt  = Mid + 1;
-    auto &RMid    = Ranges [Mid];
-    auto &RMidNxt = Ranges [MidNxt];
-    if (Idx >= RMid.min
-        && (MidNxt >= (i64)Ranges.size() || Idx < RMidNxt.min)
-       )
-        return Mid;
+    // if the index is in the End range or one of the following ranges the search is done
+    auto &EndRange = Ranges [End];
+    if (BlkIdx >= EndRange.min)
+        return End;
 
-    // check lower half
-    if (Idx < RMid.min)
-        return Search (Idx, Start, Mid-1);
+    // Don't need the already-tested End range now
+    End--;
+    if (Start > End)
+        return -1;
 
-    // check upper half
-    return Search (Idx, Mid+1, End);
+    // do a binary search around the mid point
+    i64 MidIdx = (Start + End) / 2;
+
+    i64 HiRidx = FindRange (BlkIdx, MidIdx, End);
+    if (HiRidx >= 0)
+        return HiRidx;
+
+    i64 LoRidx = FindRange (BlkIdx, Start, MidIdx-1);
+    return LoRidx;
 }
 
 i64 BlockList::CountAllocated () const {
@@ -196,45 +208,45 @@ i64 BlockList::CountAllocated () const {
 }
 
 // convert a block number to a list of directory components
-vecstr BlockList::GetSubDirs (i64 Idx) const {
-    assert (Idx >= 0);
+vecstr BlockList::GetSubDirs (i64 BlkIdx) const {
+    assert (BlkIdx >= 0);
     vecstr SubDirs;
-    i64 TmpIdx = Idx / O.BlockNumModulus;
+    i64 TmpIdx = BlkIdx / O.BlockNumModulus;
     while (TmpIdx) {
         unsigned Part   = TmpIdx % O.BlockNumModulus;
                  TmpIdx = TmpIdx / O.BlockNumModulus;
 
         SubDirs.push_back (string ("d") + to_string (Part));
     }
-DBG ("BlockList::GetSubDirs TopDir=%s Idx=%ld SubDirs=%s\n", TopDir.c_str(), Idx, Utils::JoinStrs(SubDirs, " ").c_str());
+DBG ("BlockList::GetSubDirs TopDir=%s BlkIdx=%ld SubDirs=%s\n", TopDir.c_str(), BlkIdx, Utils::JoinStrs(SubDirs, " ").c_str());
     return SubDirs;
 }
 
 // convert an index into a string containing only subdirs
-string BlockList::Idx2SubDirString (i64 Idx) const {
-    vecstr SubDirs = GetSubDirs (Idx);
+string BlockList::Idx2SubDirString (i64 BlkIdx) const {
+    vecstr SubDirs = GetSubDirs (BlkIdx);
     return Utils::JoinStrs (SubDirs, "/");
 }
 
 // convert a block number to a directory path
-string BlockList::Idx2DirString (i64 Idx) const {
-    return Idx2DirString (Idx, TopDir);
+string BlockList::Idx2DirString (i64 BlkIdx) const {
+    return Idx2DirString (BlkIdx, TopDir);
 }
 
-string BlockList::Idx2DirString (i64 Idx, const string &Top) const {
-    return Top + "/" + Idx2SubDirString (Idx);
+string BlockList::Idx2DirString (i64 BlkIdx, const string &Top) const {
+    return Top + "/" + Idx2SubDirString (BlkIdx);
 }
 
 // convert a block number to a path relative to the top dir
-string BlockList::Idx2FileName (i64 Idx) const {
-    string Name = Idx2DirString (Idx) + "/" + to_string (Idx);
-DBG ("BlockList::Idx2FileName TopDir=%s Idx=%ld Name=%s\n", TopDir.c_str(), Idx, Name.c_str());
+string BlockList::Idx2FileName (i64 BlkIdx) const {
+    string Name = Idx2DirString (BlkIdx) + "/" + to_string (BlkIdx);
+DBG ("BlockList::Idx2FileName TopDir=%s BlkIdx=%ld Name=%s\n", TopDir.c_str(), BlkIdx, Name.c_str());
     return Name;
 }
 
-void BlockList::SlurpBlock (i64 Idx, string &BufStr) const {
-    assert (Idx >= 0);
-    FILE *F = Utils::OpenReadBin (Idx2FileName (Idx));
+void BlockList::SlurpBlock (i64 BlkIdx, string &BufStr) const {
+    assert (BlkIdx >= 0);
+    FILE *F = Utils::OpenReadBin (Idx2FileName (BlkIdx));
 
     unsigned TotalSize = 0;
 
@@ -250,13 +262,13 @@ void BlockList::SlurpBlock (i64 Idx, string &BufStr) const {
     fclose (F);
 }
 
-void BlockList::SpitBlock (i64 Idx, const string &BufStr) {
-    assert (Idx >= 0);
+void BlockList::SpitBlock (i64 BlkIdx, const string &BufStr) {
+    assert (BlkIdx >= 0);
     // create subdirs
-    string SubDirName = Idx2DirString(Idx);
+    string SubDirName = Idx2DirString(BlkIdx);
     Utils::CreateDir (SubDirName, true);
 
-    FILE *F = Utils::OpenWriteBin (SubDirName + "/" + to_string (Idx));
+    FILE *F = Utils::OpenWriteBin (SubDirName + "/" + to_string (BlkIdx));
     Utils::WriteBinary (F, BufStr);
     fclose (F);
 }
@@ -267,10 +279,10 @@ i64 BlockList::SpitNewBlock (const string &BufStr) {
     return Blk;
 }
 
-void BlockList::Link (i64 Idx, const string &TargTop) {
-    assert (Idx >= 0);
-    string DirStr  = Idx2SubDirString (Idx);
-    string IdxStr  = to_string        (Idx);
+void BlockList::Link (i64 BlkIdx, const string &TargTop) {
+    assert (BlkIdx >= 0);
+    string DirStr  = Idx2SubDirString (BlkIdx);
+    string IdxStr  = to_string        (BlkIdx);
 
     string Dir     = TopDir + "/" + DirStr;
     Utils::CreateDir (Dir, 1);

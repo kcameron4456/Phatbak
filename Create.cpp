@@ -57,13 +57,10 @@ void Create::DoCreate () {
     // archive them with proper attributes
     map <string, bool> Roots;
     for (auto &Dir : O.FileArgs) {
-        string CanDir = CanonizeFileName (Dir);
-        vecstr Parts = SplitStr (CanDir, "/");
-        Parts.pop_back();
+        vecstr Parts = CanonizeFileNameToParts (Dir);
+        Parts.pop_back(); // remove the user-specified dir/file
         vecstr Root;
         for (auto &Part : Parts) {
-            if (!Part.size())
-                continue;
             Root.push_back(Part);
             Roots [string ("/") + JoinStrs (Root, "/")] = 1;
         }
@@ -95,7 +92,6 @@ void Create::DoCreate (const string &Name, bool Recurse) {
 
     // create local and archive file structures
     LiveFile       *LF   = new LiveFile (Name);
-    vecstr          Subs = LF->GetSubs();
     ArchFileCreate *AF   = new ArchFileCreate (Arch, LF);
 
     // if the device and inode has already been seen, process hard link
@@ -129,14 +125,31 @@ void Create::DoCreate (const string &Name, bool Recurse) {
         InodesMtx.unlock();
     }
 
+    // get list of directory children, if they exist
+    // NOTE: do this here since AF->Create(Inode) frees the LF
+    vecstr Subs = LF->GetSubs();
+
     // create the archived file
     function <void()> Task = [=](){AF->Create(INode);};
     ThreadPool.Execute (Task, 0);
 
     // create sub dirs/files
-    if (Recurse)
+    if (Recurse) {
+        // ignore caches if desired
+        if (O.ExcludeCaches)
+            for (auto Sub : Subs)
+                if (IsCacheDirTag (Sub)) {
+                    Subs.clear();
+                    if (O.KeepExcludeTags)
+                        Subs.push_back (Sub);
+                    break;
+                }
+
+        // archive the children
         for (auto &Sub : Subs) {
-            function <void()> Task = [=,this](){DoCreate (Sub);};
+            function <void()> Task = [=,this]() {
+                DoCreate (Sub);
+            };
 
             // this severely slows everything down
             // consumes too many threads, I guess
@@ -145,4 +158,5 @@ void Create::DoCreate (const string &Name, bool Recurse) {
             // just run it here
             (Task)();
         }
+    }
 }

@@ -28,8 +28,8 @@ class BlockList {
     vector <BlockRangeTuple> Ranges;
     recursive_mutex          Mtx;
 
-    i64 Search (i64 Idx) const ;
-    i64 Search (i64 Idx, i64 Start, i64 End) const ;
+    i64 FindRange (i64 BlkIdx) const ;
+    i64 FindRange (i64 BlkIdx, i64 Start, i64 End) const ;
 
     public:
      BlockList (const string &topdir);
