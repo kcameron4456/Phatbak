@@ -429,7 +429,7 @@ void ArchiveRead::DoCompareJob (const FileListEntry &ListEntry) {
 }
 
 void ArchiveRead::DoCompare () {
-    // canonicalize archive dir names
+    // canonicalize live dir names
     vecstr CanFileArgs;
     for (auto &FileArg: O.FileArgs)
         CanFileArgs.push_back (CanonizeFileName (FileArg, O.CWD));

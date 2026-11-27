@@ -91,8 +91,8 @@ void Create::DoCreate (const string &Name, bool Recurse) {
         cout << Name << endl;
 
     // create local and archive file structures
-    LiveFile       *LF   = new LiveFile (Name);
-    ArchFileCreate *AF   = new ArchFileCreate (Arch, LF);
+    LiveFile       *LF = new LiveFile (Name);
+    ArchFileCreate *AF = new ArchFileCreate (Arch, LF);
 
     // if the device and inode has already been seen, process hard link
     InodeInfo *INode = NULL;

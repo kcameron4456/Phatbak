@@ -184,9 +184,15 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     }
 
     // make sure all the files/dirs exist
-    for (auto &FileArg : FileArgs)
-        if (!fs::exists (FileArg))
-            THROW_PBEXCEPTION ("File/Dir does not exist: %s", FileArg.c_str());
+    if (Operation != DoExtract) {
+        vecstr VettedFiles;
+        for (auto &FileArg : FileArgs)
+            if (fs::exists (FileArg))
+                VettedFiles.push_back(FileArg);
+            else
+                WARN ("Ignoring nonexistent file/dir: %s\n", FileArg.c_str());
+        FileArgs = VettedFiles;
+    }
 }
 
 Opts::Opts () {
