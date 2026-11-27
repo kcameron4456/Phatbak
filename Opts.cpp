@@ -71,7 +71,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     CompLevel       = 2;
     ChunkSize       = 1 << 18;
     HashType        = HashType_MD5;
-    ExtractTarget   = "PhatBakExtract";
+    ExtractTarget   = string("PhatBakExtract_") + StartTimeTxt;
     DebugPrint      = 0;
     BlockNumModulus = 100;
     Rebase          = false;

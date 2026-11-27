@@ -14,7 +14,7 @@ Extract::Extract () {
         ArchName = Repo->LatestArchName;
     assert (ArchName != "");
 
-    cout << "Extracting from " << Repo->Name << "::" << ArchName << endl;
+    cout << "Extracting from " << Repo->Name << "::" << ArchName << " into " << O.ExtractTarget << endl;
 
     Arch = new ArchiveRead (Repo, ArchName);
 }
