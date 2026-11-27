@@ -18,9 +18,10 @@ class LiveFile {
     FILE       *F;          // File for i/o
     struct stat Stats;      // File status info from lstat() call
     string      LinkTarget; // Target of soft link
+    bool        Exists;     // false if file stat() fails
 
     // for create
-    LiveFile  (const string &name);
+    LiveFile  (const string &name, bool DontThrow = false);
 
     // for extract, etc
     LiveFile  (const FileListEntry &ListEntry
@@ -54,6 +55,12 @@ class LiveFile {
     int      ReadChunk (string     &Chunk);
     void     Write     (const string &Str);
     void     Write     (char         *Buf, int BufSize);
+};
+
+// Class for holding information about group of files
+class LiveFileMap : public map <string, LiveFile> {
+    public:
+    void SlurpFiles (string FileName);
 };
 
 #endif // LIVEFILE_H

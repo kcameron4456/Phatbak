@@ -16,14 +16,19 @@ using namespace Utils;
 using namespace std;
 
 // for create
-LiveFile::LiveFile (const string &name) {
+LiveFile::LiveFile (const string &name, bool DontThrow) {
     DBGCTOR;
     Name = name;
     F = NULL;
 
     // get file info
-    if (lstat (Name.c_str(), &Stats) < 0)
-        THROW_PBEXCEPTION_IO ("Can't stat file: %s", Name.c_str());
+    if (lstat (Name.c_str(), &Stats) < 0) {
+        if (DontThrow)
+            return;
+        else
+            THROW_PBEXCEPTION_IO ("Can't stat file: %s", Name.c_str());
+    }
+    Exists = true;
 
     // type-specific actions
     LinkTarget = "";
@@ -93,6 +98,7 @@ LiveFile::LiveFile (const FileListEntry &ListEntry
         // create hard link
         if (DoHLink) {
             MakeHardLink (LinkTarget, Name);
+            Exists = true;
             return;
         }
 
@@ -177,6 +183,8 @@ LiveFile::LiveFile (const FileListEntry &ListEntry
             SetModTime (Name, Stats.st_mtim);
         }
     }
+
+    Exists = true;
 }
 
 LiveFile::~LiveFile () {

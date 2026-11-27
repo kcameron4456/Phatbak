@@ -110,6 +110,12 @@ ArchiveRead::ArchiveRead (RepoInfo *repo, const string &name) : Archive (repo, n
     // get options used in the archive
     ParseOptions ();
 
+    // These global options must be inherited from the base archive
+    ::O.BlockNumModulus = O.BlockNumModulus;
+    ::O.ChunkSize       = O.ChunkSize;
+    ::O.HashType        = O.HashType;
+    ::O.CompType        = O.CompType;
+
     // get ready to read file list
     ListFile = OpenReadStream (ListPath);
 }
@@ -153,12 +159,6 @@ void ArchiveRead::ParseOptions () {
     }
 
     OptsFile.close();
-
-    // These global options must be inherited from the base archive
-    ::O.BlockNumModulus = O.BlockNumModulus;
-    ::O.ChunkSize       = O.ChunkSize;
-    ::O.HashType        = O.HashType;
-    ::O.CompType        = O.CompType;
 }
 
 const Opts & ArchiveRead::GetOptions () {

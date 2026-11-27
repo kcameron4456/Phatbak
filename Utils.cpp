@@ -123,7 +123,7 @@ namespace Utils {
 
     int ReadBinary (FILE *F, string &Str, int MaxSize) {
         assert (F);
-        Str.reserve(MaxSize);
+        Str.resize(MaxSize);
         int Size = ReadBinary (F, Str.data(), MaxSize);
         Str.resize (Size);
         return Size;
