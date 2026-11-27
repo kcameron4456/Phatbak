@@ -1,6 +1,7 @@
 #include "Opts.h"
 #include "Utils.h"
 #include "Logging.h"
+#include "Version.h"
 
 #include <grp.h>
 #include <unistd.h>
@@ -15,14 +16,6 @@ namespace fs  = filesystem;
 
 // global options declaration
 Opts O;
-
-// default version - overriden in Makefile from git release tag
-#ifndef VERSION_MAJOR
-    #define VERSION_MAJOR 0
-#endif
-#ifndef VERSION_MINOR
-    #define VERSION_MINOR 6
-#endif
 
 static void PrintHelp(int rval=0) {
     fprintf (stderr, "%s\n", R"(
@@ -197,6 +190,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
 }
 
 Opts::Opts () {
+    Version      = VERSION;
     VersionMajor = VERSION_MAJOR;
     VersionMinor = VERSION_MINOR;
     StartTime    = Utils::TimeNowNs ();
@@ -214,6 +208,7 @@ void Opts::Print (ostream &F) {
 string Opts::OptsString () {
     stringstream F;
     F << "Options:\n";
+    F << "   Version         = " << Version                         << endl;
     F << "   VersionMajor    = " << VersionMajor                    << endl;
     F << "   VersionMinor    = " << VersionMinor                    << endl;
     F << "   CmdLine         = " << CmdLine                         << endl;

@@ -17,8 +17,9 @@ using namespace std;
 // Structure to hold option values
 class Opts {
     public:
-    int       VersionMajor;     // PhatBak program version
-    int       VersionMinor;     // PhatBak program version
+    string    Version;          // PhatBak program version string
+    int       VersionMajor;     //
+    int       VersionMinor;     //
     string    CmdLine;          // Command line used to invoke PhatBak
     u64       StartTime;        // Time this program started (epoch ns)
     string    StartTimeTxt;     // Time this program started (text version)

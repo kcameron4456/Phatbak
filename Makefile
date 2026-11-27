@@ -1,11 +1,5 @@
 DEFTARGS = PhatBak
 
-## get the latest git tag and create C++ macros for source
-VERSION := $(perl {@tags = grep /^v/, `git tag --merged`; $_ = pop @tags; chomp; s/^v//;$_})
-VERSION_MAJOR := $(perl {my @parts = split /\./, $VERSION; $parts[0];})
-VERSION_MINOR := $(perl {my @parts = split /\./, $VERSION; $parts[1];})
-VERSION_ARG = -DVERSION_MAJOR=$(VERSION_MAJOR) -DVERSION_MINOR=$(VERSION_MINOR)
-
 MYCFLAGS  = -Wall -Werror -Wno-error=parentheses
 #MYCFLAGS += -rdynamic
 DBGMSG = -DDBGMSG
@@ -39,11 +33,17 @@ endif
 .PHONY: default
 default:  $(DEFTARGS)
 
-Opts.o:  CXXFLAGS=$(VERSION_ARG)
+Version.h: MakeVersionHdr .git/refs/tags
+	MakeVersionHdr $@
+
+Opts.o: Version.h
+
+# not yet. breaks makepp build
+#PhatBak: Archive.o BlockList.o BusyLock.o Comp.o Create.o Extract.o Hash.o LiveFile.o Logging.o Opts.o RepoInfo.o ThreadPool.o Utils.o
 
 .PHONY: clean
 clean:
 	rm -f *.o
-	rm -f tartar ttdump
-        rm -rf .makepp
-        rm -f PhatBak UtilsTest
+	rm -f Version.h
+	rm -rf .makepp
+	rm -f PhatBak UtilsTest
