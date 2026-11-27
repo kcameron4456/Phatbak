@@ -115,7 +115,7 @@ void Comp::Compress_LZ4 (const string &InStr, string &OutStr) {
 }
 
 void Comp::DeCompress_LZ4 (const string &InStr, string &OutStr) {
-    OutStr.reserve(O.ChunkSize);
+    OutStr.resize(O.ChunkSize);
     int DecompSize = LZ4_decompress_safe (InStr.data(), OutStr.data(), InStr.size(), O.ChunkSize);
     if (DecompSize <= 0)
         THROW_PBEXCEPTION ("LZ4 Decompress error: %d\n", DecompSize);
