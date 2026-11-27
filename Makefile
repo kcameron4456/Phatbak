@@ -13,12 +13,13 @@ endif
 CXXFLAGS =
 CPPVERSION = -std=c++23
 CPPFLAGS += $(CPPVERSION) $(MYCFLAGS)
+CC        = g++
 LDFLAGS  += $(CPPVERSION) -lpthread -lstdc++fs -lmhash
-LDFLAGS  += -lzstd -llz4
-LDFLAGS  += -lstdc++exp # needed for now for c++23 stdlib stacktrace
 LDFLAGS  += -rdynamic
-LDFLAGS  += -lacl
-LDFLAGS  += -lstdc++fs
+LDLIBS   += -lzstd -llz4
+LDLIBS   += -lstdc++exp # needed for now for c++23 stdlib stacktrace
+LDLIBS   += -lacl
+LDLIBS   += -lstdc++fs
 
 ifneq ($(CLANG),)
     CC  = clang -Wno-ignored-optimization-argument
@@ -40,8 +41,10 @@ Version.h: MakeVersionHdr .git/refs/tags
 
 Opts.o: Version.h
 
-# needed for gnu make build but breaks makepp
-#PhatBak: Archive.o BlockList.o BusyLock.o Comp.o Create.o Extract.o Hash.o LiveFile.o Logging.o Opts.o RepoInfo.o ThreadPool.o Utils.o
+# gnu make needs this spelled out
+ifndef MAKEPP_VERSION
+PhatBak: PhatBak.o Archive.o BlockList.o BusyLock.o Comp.o Create.o Extract.o Hash.o LiveFile.o Logging.o Opts.o RepoInfo.o ThreadPool.o Utils.o
+endif
 
 .PHONY: clean
 clean:
