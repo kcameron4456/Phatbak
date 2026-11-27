@@ -29,7 +29,7 @@ RepoInfo::RepoInfo (const string &name) {
 
     // by default, use the newest existing archive as the backup base
     LatestArchName = "";
-    string LatestTime;
+    u64 LatestTime = 0;
     if (!O.Rebase) {
         vecstr SubDirs, SubFiles;
         Utils::SlurpDir (Name, SubDirs, SubFiles);
@@ -44,9 +44,9 @@ RepoInfo::RepoInfo (const string &name) {
             // extract creation time
             ArchiveRead AR (this, SubDir);
             auto ArchOpts = AR.GetOptions();
-            if (ArchOpts.StartTimeTxt > LatestTime) {
+            if (ArchOpts.StartTime > LatestTime) {
                 LatestArchName = SubDir;
-                LatestTime     = ArchOpts.StartTimeTxt;
+                LatestTime     = ArchOpts.StartTime;
             }
         }
     }

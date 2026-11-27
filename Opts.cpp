@@ -214,8 +214,11 @@ void Opts::Print (ostream &F) {
 string Opts::OptsString () {
     stringstream F;
     F << "Options:\n";
+    F << "   VersionMajor    = " << VersionMajor                    << endl;
+    F << "   VersionMinor    = " << VersionMinor                    << endl;
     F << "   CmdLine         = " << CmdLine                         << endl;
-    F << "   StartTime       = " << StartTimeTxt                    << endl;
+    F << "   StartTime       = " << StartTime                       << endl;
+    F << "   StartTimeTxt    = " << StartTimeTxt                    << endl;
     F << "   Operation       = " << OpText()                        << endl;
     F << "   FileArgs        = " << Utils::JoinStrs (FileArgs, " ") << endl;
     F << "   CWD             = " << CWD                             << endl;

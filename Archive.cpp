@@ -120,6 +120,7 @@ ArchiveRead::~ArchiveRead() {
         delete Itr.second;
 }
 
+// TBD: This really should be moved to Opts.cpp
 void ArchiveRead::ParseOptions () {
     // extract options from the archive file
     fstream OptsFile = OpenReadStream (OptionsPath);
@@ -147,13 +148,17 @@ void ArchiveRead::ParseOptions () {
         else if (OptName == "HashType"       ) O.HashType        = HashNameToEnum       (OptVal);
         else if (OptName == "CompType"       ) O.CompType        = Comp::CompNameToEnum (OptVal);
         else if (OptName == "CompLevel"      ) O.CompLevel       = stoull               (OptVal);
+        else if (OptName == "StartTime"      ) O.StartTime       = stoull               (OptVal);
+        else if (OptName == "StartTimeTxt"   ) O.StartTimeTxt    =                      (OptVal);
     }
 
     OptsFile.close();
 
-    // apply modified options to global
-    // TBD: make sure everyone is using the correct options then get rid of this
-    ::O = O;
+    // These global options must be inherited from the base archive
+    ::O.BlockNumModulus = O.BlockNumModulus;
+    ::O.ChunkSize       = O.ChunkSize;
+    ::O.HashType        = O.HashType;
+    ::O.CompType        = O.CompType;
 }
 
 const Opts & ArchiveRead::GetOptions () {
