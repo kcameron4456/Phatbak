@@ -485,7 +485,7 @@ namespace Utils {
         // contents must match
         auto TagFile = OpenReadBin (Name);
         string Buf;
-        Buf.reserve(44);
+        Buf.resize(44);
         if (ReadBinary (TagFile, Buf, 43) != 43)
             return false;
         Buf[43] = 0;
