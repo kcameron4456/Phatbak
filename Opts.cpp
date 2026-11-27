@@ -41,7 +41,7 @@ void PrintOpHelp () {
 }
 
 static void PrintVersion() {
-    printf ("Version:  %d.%d\n", VERSION_MAJOR, VERSION_MINOR);
+    printf ("Version:  %s\n", VERSION);
     exit (0);
 }
 

@@ -33,12 +33,14 @@ endif
 .PHONY: default
 default:  $(DEFTARGS)
 
+# git tags dependency doesn't work
+# you need to force a rebuild (e.g. make clean) to extract new version tag
 Version.h: MakeVersionHdr .git/refs/tags
 	MakeVersionHdr $@
 
 Opts.o: Version.h
 
-# not yet. breaks makepp build
+# needed for gnu make build but breaks makepp
 #PhatBak: Archive.o BlockList.o BusyLock.o Comp.o Create.o Extract.o Hash.o LiveFile.o Logging.o Opts.o RepoInfo.o ThreadPool.o Utils.o
 
 .PHONY: clean
