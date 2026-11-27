@@ -360,6 +360,8 @@ void ArchiveRead::DoTest () {
     for (auto Itr : FoundChunksMap)
         if (!UsedChunksMap.count(Itr.first))
             ERROR ("Unused Chunk block found: %ld\n", Itr.first);
+
+    printf ("Test PASSED!\n");
 }
 
 void ArchiveRead::DoCompareJob (const FileListEntry &ListEntry) {
