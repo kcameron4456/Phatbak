@@ -194,11 +194,28 @@ LiveFile::~LiveFile () {
 }
 
 vecstr LiveFile::GetSubs () {
+    return GetSubs (O);
+}
+vecstr LiveFile::GetSubs (Opts &O) {
     vecstr Subs;
     if (!IsDir())
         return Subs;
     for (const auto& entry : filesystem::directory_iterator(Name))
         Subs.push_back (Name + "/" + entry.path().filename().string());
+
+    // handle cache dir tag
+    if (O.ExcludeCaches) {
+        for (auto Sub: Subs) {
+            if (IsCacheDirTag (Sub)) {
+                Subs.clear();
+                if (O.KeepExcludeTags) {
+                    Subs.push_back (Sub);
+                    break;
+                }
+            }
+        }
+    }
+
     return Subs;
 }
 

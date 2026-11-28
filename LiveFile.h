@@ -49,6 +49,7 @@ class LiveFile {
     inline void     Trunc()       {Stats.st_size = 0;}
 
     vecstr GetSubs ();
+    vecstr GetSubs (Opts &O);
 
     void     OpenRead  ();
     void     OpenWrite ();

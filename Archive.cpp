@@ -157,6 +157,8 @@ void ArchiveRead::ParseOptions () {
         else if (OptName == "CompLevel"      ) O.CompLevel       = stoull               (OptVal);
         else if (OptName == "StartTime"      ) O.StartTime       = stoull               (OptVal);
         else if (OptName == "StartTimeTxt"   ) O.StartTimeTxt    =                      (OptVal);
+        else if (OptName == "ExcludeCaches"  ) O.ExcludeCaches   = stoull               (OptVal);
+        else if (OptName == "KeepExcludeTags") O.KeepExcludeTags = stoull               (OptVal);
     }
 
     OptsFile.close();
@@ -452,7 +454,7 @@ void ArchiveRead::DoCompare () {
         }
         if (!Recurse)
             return;
-        for (auto &Sub : LF.GetSubs()) {
+        for (auto &Sub : LF.GetSubs(O)) {
             function <void()> LFBuildSub = [&,Sub] () {
                 LFBuild (Sub, 1);
             };
