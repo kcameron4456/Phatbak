@@ -20,6 +20,7 @@ LiveFile::LiveFile (const string &name, bool DontThrow) {
     DBGCTOR;
     Name = name;
     F = NULL;
+    Exists = false;
 
     // get file info
     if (lstat (Name.c_str(), &Stats) < 0) {

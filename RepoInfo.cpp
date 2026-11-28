@@ -8,7 +8,7 @@
 namespace fs = std::filesystem;
 
 RepoInfo::RepoInfo (const string &name) {
-    Name = Utils::CanonizeFileNameNoCWD (name);
+    Name = (name);
     if (!fs::is_directory (Name)) {
         if (O.Operation == O.DoInit) {
             Utils::CreateDir (Name);

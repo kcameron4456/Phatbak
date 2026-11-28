@@ -56,11 +56,15 @@ namespace Utils {
     }
 
     string CanonizeFileNameNoCWD (const string &RawName) {
-        return fs::weakly_canonical (RawName);
+        string Canonized = CanonizeFileName (RawName);
+        string CWD       = fs::current_path();
+        if (Canonized.find (CWD) == 0)
+            Canonized.erase (0, CWD.size());
+        return Canonized;
     }
 
-    string CanonizeFileName (const string &RawName, const string &CWD) {
-        return fs::canonical (RawName);
+    string CanonizeFileName (const string &RawName) {
+        return fs::weakly_canonical (fs::absolute (RawName));
     }
 
     vecstr CanonizeFileNameToParts (const string &RawName) {
@@ -463,6 +467,10 @@ namespace Utils {
         string Path, Short;
         SplitFileName (RawName, Path, Short);
         return Short;
+    }
+
+    string JoinFileName (vecstr &Parts) {
+        return string ("/") + JoinStrs (Parts, "/");
     }
 
     bool IsCacheDirTag (const string &Name) {

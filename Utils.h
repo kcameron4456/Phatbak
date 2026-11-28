@@ -26,7 +26,7 @@ namespace Utils {
     string CanonizeFileNameNoCWD (const string &RawName);
 
     // create full path name to file without extraneous relative paths 
-    string CanonizeFileName (const string &RawName, const string &CWD = "");
+    string CanonizeFileName (const string &RawName);
 
     // get canonical full path expressed as a list of parts
     vecstr CanonizeFileNameToParts (const string &RawName);
@@ -127,6 +127,9 @@ namespace Utils {
 
     // extract only short name from file hier path
     string GetLeafName (const string &RawName);
+
+    // rejoin file name parts
+    string JoinFileName (vecstr &Parts);
 
     // test if named file is a CACHEDIR tag
     bool IsCacheDirTag (const string &Name);

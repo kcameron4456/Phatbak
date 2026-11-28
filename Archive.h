@@ -76,7 +76,7 @@ class ArchiveRead : public Archive {
                       ,mutex &FInfosMapMtx, mutex &ChunksMapMtx
                       );
     void DoTest       ();
-    void DoCompareJob (const FileListEntry &ListEntry);
+    void DoCompareJob (const FileListEntry &RF, LiveFile &LF);
     void DoCompare    ();
     
     const Opts & GetOptions ();

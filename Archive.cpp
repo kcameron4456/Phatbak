@@ -148,6 +148,7 @@ void ArchiveRead::ParseOptions () {
         string &OptVal  = Toks[1];
 
              if (OptName == "FileArgs"       ) O.FileArgs        = SplitStr             (OptVal, " ");
+        else if (OptName == "FileArgRoots"   ) O.FileArgRoots    = SplitStr             (OptVal, " ");
         else if (OptName == "CWD"            ) O.CWD             =                      (OptVal);
         else if (OptName == "BlockNumModulus") O.BlockNumModulus = stoull               (OptVal);
         else if (OptName == "ChunkSize"      ) O.ChunkSize       = stoull               (OptVal);
@@ -172,7 +173,7 @@ void ArchiveRead::DoExtractJob (const string &ListLine, u64 LineNo) {
     if (O.FileArgs.size()) {
         bool FileOk = false;
         for (auto FileArg: O.FileArgs) {
-            string CanFileArg = CanonizeFileName (FileArg, O.CWD);
+            string CanFileArg = CanonizeFileName (FileArg);
             FileOk |= ListEntry.Name.find (CanFileArg, 0) == 0;
         }
         if (!FileOk)
@@ -369,25 +370,22 @@ void ArchiveRead::DoTest () {
     printf ("Test PASSED!\n");
 }
 
-void ArchiveRead::DoCompareJob (const FileListEntry &ListEntry) {
-    // stat the live file
-    LiveFile *LF = new LiveFile (ListEntry.Name);
-
+void ArchiveRead::DoCompareJob (const FileListEntry &RF, LiveFile &LF) {
     // compare attibutes
-    if (ListEntry.Stats.st_mode != LF->Stats.st_mode)
-        WARN ("Archived mode (%o) doesn't match (%o) for file: %s\n", ListEntry.Stats.st_mode, LF->Stats.st_mode, ListEntry.Name.c_str());
-    if (!TimeSpecsEqual (ListEntry.Stats.st_mtim, LF->Stats.st_mtim))
+    if (RF.Stats.st_mode != LF.Stats.st_mode)
+        WARN ("Archived mode (%o) doesn't match (%o) for file: %s\n", RF.Stats.st_mode, LF.Stats.st_mode, RF.Name.c_str());
+    if (!TimeSpecsEqual (RF.Stats.st_mtim, LF.Stats.st_mtim))
         WARN ("Archived modification time (%s) doesn't match (%s) for file: %s\n",
-              TimeSpecToText(ListEntry.Stats.st_mtim).c_str(), TimeSpecToText (LF->Stats.st_mtim).c_str(), ListEntry.Name.c_str());
+              TimeSpecToText(RF.Stats.st_mtim).c_str(), TimeSpecToText (LF.Stats.st_mtim).c_str(), RF.Name.c_str());
 
     // compare contents
-    if (ListEntry.Stats.st_size == LF->Stats.st_size) {
-        if (LF->IsFile()) {
+    if (RF.Stats.st_size == LF.Stats.st_size) {
+        if (LF.IsFile()) {
             // open the file in the archive
-            auto AF = new ArchFileRead (this, ListEntry);
+            auto AF = new ArchFileRead (this, RF);
 
             // open the live file for reading data
-            LF->OpenRead();
+            LF.OpenRead();
             for (auto Chunk : AF->Chunks) { 
                 // grab the chunk
                 string ChunkData;
@@ -408,57 +406,90 @@ void ArchiveRead::DoCompareJob (const FileListEntry &ListEntry) {
 
                 // compare data
                 string LFChunkData;
-                if (!LF->ReadChunk (LFChunkData)) {
-                    WARN ("Unexpected end of read data from: %s\n", ListEntry.Name.c_str());
+                if (!LF.ReadChunk (LFChunkData)) {
+                    WARN ("Unexpected end of read data from: %s\n", RF.Name.c_str());
                     break;
                 }
                 if (*SelData != LFChunkData) {
-                    WARN ("Contents of archived file don't match: %s\n", ListEntry.Name.c_str());
+                    WARN ("Contents of archived file don't match: %s\n", RF.Name.c_str());
                     break;
                 }
             }
-            LF->Close();
+            LF.Close();
 
             delete AF;
         }
     } else {
-        WARN ("Archived size (%ld) doesn't match (%ld) for file: %s\n", ListEntry.Stats.st_size, LF->Stats.st_size, ListEntry.Name.c_str());
+        WARN ("Archived size (%ld) doesn't match (%ld) for file: %s\n", RF.Stats.st_size, LF.Stats.st_size, RF.Name.c_str());
     }
-
-    delete LF;
 }
 
 void ArchiveRead::DoCompare () {
-    // canonicalize live dir names
-    vecstr CanFileArgs;
-    for (auto &FileArg: O.FileArgs)
-        CanFileArgs.push_back (CanonizeFileName (FileArg, O.CWD));
-
-    // compare all files in the archive
+    // create a map of all files in the archive
+    map <string, FileListEntry> RepoFiles;
     string Line;
     u64 LineCount = 0;
     while (getline (ListFile, Line)) {
         LineCount ++;
         FileListEntry ListEntry = ParseListLine (Line, LineCount);
+        RepoFiles [ListEntry.Name] = ListEntry;
+    }
 
-        // filter against file args used during the archive creation
-        bool Keep = 0;
-        for (auto FileArg : CanFileArgs)
-            if (ListEntry.Name.find (FileArg) == 0)
-                Keep = 1;
-        if (!Keep)
-            continue;
+    // use file/dirs from archive if not on the current command line
+    vecstr FileArgsRaw = ::O.FileArgs.size() ? ::O.FileArgs : O.FileArgs;
 
-        if (O.ShowFiles)
-            printf ("%s\n", ListEntry.Name.c_str());
-
-        function <void()> Task = [=,this]() {
-            DoCompareJob (ListEntry);
-        };
-        ThreadPool.Execute (Task, 0);
+    // Create a map of all the live files to be compared
+    // also sub dirs
+    // use threads for speed
+    map <string, LiveFile> LiveFiles;
+    mutex LiveFilesMtx;
+    function <void(string, bool)> LFBuild = [&] (string Name, bool Recurse) {
+        LiveFile LF (Name, 1);
+        if (LF.Exists) {
+            LiveFilesMtx.lock();
+            LiveFiles [Name] = LF;
+            LiveFilesMtx.unlock();
+        }
+        if (!Recurse)
+            return;
+        for (auto &Sub : LF.GetSubs()) {
+            function <void()> LFBuildSub = [&,Sub] () {
+                LFBuild (Sub, 1);
+            };
+            ThreadPool.Execute (LFBuildSub);
+        }
     };
-
+    for (auto FileArg : O.FileArgs) {
+        LFBuild (FileArg, 1);
+    }
     ThreadPool.WaitIdle();
+
+    // add dir roots
+    for (auto &FileArg : O.FileArgRoots)
+        LFBuild (FileArg, 0);
+
+   // find files which exist on both archive and disk
+   // warn for files which don't exist on both
+   vecstr Intersection;
+   for (auto &[Name, RF] : RepoFiles) {
+       if (LiveFiles.count(Name))
+           Intersection.push_back(Name);
+       else
+           WARN ("Not on live disk: %s\n", Name.c_str());
+   }
+   for (auto &[Name, LF] : LiveFiles) {
+       if (!RepoFiles.count(Name))
+           WARN ("Not in archive: %s\n", Name.c_str());
+   }
+
+   // compare all files in both
+   for (auto &Name : Intersection) {
+       function <void()> Task = [&,this]() {
+           DoCompareJob (RepoFiles[Name], LiveFiles[Name]);
+       };
+       ThreadPool.Execute (Task, 0);
+   };
+   ThreadPool.WaitIdle();
 }
 
 //////////////////////////////////////////////////////////////////////

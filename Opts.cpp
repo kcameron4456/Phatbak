@@ -12,6 +12,7 @@
 #include <sstream>
 #include <filesystem>
 using namespace std;
+using namespace Utils;
 namespace fs  = filesystem;
 
 // global options declaration
@@ -74,7 +75,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     vecstr CmdArgsList;
     for (int argidx=0; argidx < argc; argidx++)
         CmdArgsList.push_back ((string)argv[argidx]);
-    CmdLine = Utils::JoinStrs (CmdArgsList, " ");
+    CmdLine = JoinStrs (CmdArgsList, " ");
 
     // Macros to assist argument parsing
     #define PARSE_MinusVal(Name, ValFmt, ValPtr, Action) { \
@@ -159,7 +160,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
         ERROR ("No repo name given\n");
     string RepoArchName = OpArgList [0];
     OpArgList.erase (OpArgList.begin());
-    vector <string> Parts = Utils::SplitStr (RepoArchName, "::");
+    vector <string> Parts = SplitStr (RepoArchName, "::");
     if (Parts.size() > 2)
         PrintHelp(1);
     RepoDirName = Parts[0];
@@ -171,16 +172,55 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     if (!OpArgList.size() && Operation == DoCreate)
         OpArgList.push_back(".");
 
-    // normalize file args
-    FileArgs.clear();
-    for (auto &OpArg : OpArgList)
-        FileArgs.push_back (fs::path(OpArg).lexically_normal ());
+    // initialize file args list
+    map <string, bool> FileArgsMap;
+    for (auto &FileArg : OpArgList) {
+        string CanFile = CanonizeFileName(FileArg);
+        FileArgsMap[CanFile] = 1;
+    }
 
-    // work around stdlib not removing trailing dir separator
-    for (auto &FileArg : FileArgs) {
-        while (FileArg.size() > 1 && (FileArg[FileArg.size()-1]) == fs::path::preferred_separator) {
-            FileArg.resize(FileArg.size()-1);
+    // eliminate args that are included in within directories of other args
+    // multiple passes are needed to handle complex cases of overlaps
+    map <string, bool> FileArgRootsMap;
+    while (1) {
+        FileArgRootsMap.clear();
+
+        // save map of roots for each file arg
+        struct Retry {};
+        try {
+            for (auto &[Dir, B] : FileArgsMap) {
+                vecstr Parts = CanonizeFileNameToParts (Dir);
+                Parts.pop_back(); // retain only parents of dir/file
+                vecstr Roots;
+                while (Parts.size()) {
+                    string NewRoot = JoinFileName (Parts);
+
+                    // if the root is already specified as fully backed up, eliminate this file arg and restart
+                    if (FileArgsMap.count(NewRoot)) {
+                        FileArgsMap.erase(Dir);
+                        throw (Retry());
+                    }
+
+                    // remember this root and go to the next one
+                    FileArgRootsMap [NewRoot] = 1;
+                    Parts.pop_back();
+                }
+            }
+        } catch (Retry &R) {
+            continue;
         }
+
+        break;
+    }
+
+    // listify the files and roots
+    FileArgs.clear();
+    for (auto &[FileArg, B] : FileArgsMap) {
+        FileArgs.push_back (FileArg);
+    }
+    FileArgRoots.clear();
+    for (auto &[FileArgRoot, B] : FileArgRootsMap) {
+        FileArgRoots.push_back (FileArgRoot);
     }
 
     // make sure all the files/dirs exist
@@ -199,8 +239,8 @@ Opts::Opts () {
     Version      = VERSION;
     VersionMajor = VERSION_MAJOR;
     VersionMinor = VERSION_MINOR;
-    StartTime    = Utils::TimeNowNs ();
-    StartTimeTxt = Utils::NsToText (StartTime);
+    StartTime    = TimeNowNs ();
+    StartTimeTxt = NsToText (StartTime);
 }
 
 void Opts::Print (fstream &F) {
@@ -214,27 +254,28 @@ void Opts::Print (ostream &F) {
 string Opts::OptsString () {
     stringstream F;
     F << "Options:\n";
-    F << "   Version         = " << Version                         << endl;
-    F << "   VersionMajor    = " << VersionMajor                    << endl;
-    F << "   VersionMinor    = " << VersionMinor                    << endl;
-    F << "   CmdLine         = " << CmdLine                         << endl;
-    F << "   StartTime       = " << StartTime                       << endl;
-    F << "   StartTimeTxt    = " << StartTimeTxt                    << endl;
-    F << "   Operation       = " << OpText()                        << endl;
-    F << "   FileArgs        = " << Utils::JoinStrs (FileArgs, " ") << endl;
-    F << "   CWD             = " << CWD                             << endl;
-    F << "   RepoDirName     = " << RepoDirName                     << endl;
-    F << "   ArchDirName     = " << ArchDirName                     << endl;
-    F << "   Rebase          = " << Rebase                          << endl;
-    F << "   BaseArchive     = " << BaseArchive                     << endl;
-    F << "   BlockNumModulus = " << BlockNumModulus                 << endl;
-    F << "   ChunkSize       = " << ChunkSize                       << endl;
-    F << "   HashType        = " << HashNames[HashType]             << endl;
-    F << "   CompType        = " << CompNames[CompType]             << endl;
-    F << "   CompLevel       = " << CompLevel                       << endl;
-    F << "   ShowFiles       = " << ShowFiles                       << endl;
-    F << "   ExcludeCaches   = " << ExcludeCaches                   << endl;
-    F << "   KeepExcludeTags = " << KeepExcludeTags                 << endl;
-    F << "   DebugPrint      = " << DebugPrint                      << endl;
+    F << "   Version         = " << Version                      << endl;
+    F << "   VersionMajor    = " << VersionMajor                 << endl;
+    F << "   VersionMinor    = " << VersionMinor                 << endl;
+    F << "   CmdLine         = " << CmdLine                      << endl;
+    F << "   StartTime       = " << StartTime                    << endl;
+    F << "   StartTimeTxt    = " << StartTimeTxt                 << endl;
+    F << "   Operation       = " << OpText()                     << endl;
+    F << "   FileArgs        = " << JoinStrs (FileArgs, " ")     << endl;
+    F << "   FileArgRoots    = " << JoinStrs (FileArgRoots, " ") << endl;
+    F << "   CWD             = " << CWD                          << endl;
+    F << "   RepoDirName     = " << RepoDirName                  << endl;
+    F << "   ArchDirName     = " << ArchDirName                  << endl;
+    F << "   Rebase          = " << Rebase                       << endl;
+    F << "   BaseArchive     = " << BaseArchive                  << endl;
+    F << "   BlockNumModulus = " << BlockNumModulus              << endl;
+    F << "   ChunkSize       = " << ChunkSize                    << endl;
+    F << "   HashType        = " << HashNames[HashType]          << endl;
+    F << "   CompType        = " << CompNames[CompType]          << endl;
+    F << "   CompLevel       = " << CompLevel                    << endl;
+    F << "   ShowFiles       = " << ShowFiles                    << endl;
+    F << "   ExcludeCaches   = " << ExcludeCaches                << endl;
+    F << "   KeepExcludeTags = " << KeepExcludeTags              << endl;
+    F << "   DebugPrint      = " << DebugPrint                   << endl;
     return F.str();
 }

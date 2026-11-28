@@ -20,6 +20,9 @@ class LiveFile {
     string      LinkTarget; // Target of soft link
     bool        Exists;     // false if file stat() fails
 
+    // for temporary null usage
+    LiveFile () {};
+
     // for create
     LiveFile  (const string &name, bool DontThrow = false);
 

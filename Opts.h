@@ -23,7 +23,8 @@ class Opts {
     string    CmdLine;          // Command line used to invoke PhatBak
     u64       StartTime;        // Time this program started (epoch ns)
     string    StartTimeTxt;     // Time this program started (text version)
-    vecstr    FileArgs;         // List of file names to be archived or extracted
+    vecstr    FileArgs;         // List of unique canonical file names to be archived or extracted
+    vecstr    FileArgRoots;     // List of unique parent directories for FileArgs members
     string    CWD;              // Current working dir (maybe needed to give context to FileArgs)
     string    RepoDirName;      // Repository dir for archives
     string    ArchDirName;      // Archive directory withing the repo

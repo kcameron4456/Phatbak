@@ -53,27 +53,8 @@ Create::~Create () {
 }
 
 void Create::DoCreate () {
-    // find unique roots of file args so we can
-    // archive them with proper attributes
-    map <string, bool> Roots;
-    for (auto &Dir : O.FileArgs) {
-        vecstr Parts = CanonizeFileNameToParts (Dir);
-        Parts.pop_back(); // remove the user-specified dir/file
-        vecstr Root;
-        for (auto &Part : Parts) {
-            Root.push_back(Part);
-            Roots [string ("/") + JoinStrs (Root, "/")] = 1;
-        }
-    }
-
-    // sort the roots to archive them in top down order
-    vecstr Sorted;
-    for (auto Itr : Roots)
-        Sorted.push_back (Itr.first);
-    sort (Sorted.begin(), Sorted.end());
-
     // archive the root dirs
-    for (auto Dir : Sorted)
+    for (auto Dir : O.FileArgRoots)
         DoCreate (Dir, 0);
 
     // do the user-specified dirs
