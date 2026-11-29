@@ -16,19 +16,18 @@ using namespace Utils;
 using namespace std;
 
 // for create
-LiveFile::LiveFile (const string &name, bool DontThrow) {
+LiveFile::LiveFile (const string &name) {
     DBGCTOR;
     Name = name;
     F = NULL;
     Exists = false;
 
     // get file info
-    if (lstat (Name.c_str(), &Stats) < 0) {
-        if (DontThrow)
-            return;
-        else
-            THROW_PBEXCEPTION_IO ("Can't stat file: %s", Name.c_str());
-    }
+    // note that the file existence has been vetted before geting here
+    // if the stat fails, it's because another process has deleted the file before we got here
+    // just return with Exists false
+    if (lstat (Name.c_str(), &Stats) < 0)
+        return;
     Exists = true;
 
     // type-specific actions

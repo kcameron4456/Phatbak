@@ -24,7 +24,7 @@ class LiveFile {
     LiveFile () {};
 
     // for create
-    LiveFile  (const string &name, bool DontThrow = false);
+    LiveFile  (const string &name);
 
     // for extract, etc
     LiveFile  (const FileListEntry &ListEntry

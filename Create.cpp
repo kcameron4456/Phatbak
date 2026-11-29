@@ -71,8 +71,13 @@ void Create::DoCreate (const string &Name, bool Recurse) {
     if (O.ShowFiles)
         cout << Name << endl;
 
-    // create local and archive file structures
-    LiveFile       *LF = new LiveFile (Name);
+    // prepare live file for reading
+    // if the file has disapeared since we started, just skip it
+    LiveFile *LF = new LiveFile (Name); 
+    if (!LF->Exists)
+        return;
+
+    // prepare file structure in archive
     ArchFileCreate *AF = new ArchFileCreate (Arch, LF);
 
     // if the device and inode has already been seen, process hard link

@@ -233,6 +233,12 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
                 WARN ("Ignoring nonexistent file/dir: %s\n", FileArg.c_str());
         FileArgs = VettedFiles;
     }
+
+    // make sure file/dirs are given, if needed
+    if (Operation == DoCreate) {
+        if (!FileArgs.size())
+            THROW_PBEXCEPTION ("No valid input files/dirs\n");
+    }
 }
 
 Opts::Opts () {

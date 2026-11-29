@@ -446,11 +446,13 @@ void ArchiveRead::DoCompare () {
     map <string, LiveFile> LiveFiles;
     mutex LiveFilesMtx;
     function <void(string, bool)> LFBuild = [&] (string Name, bool Recurse) {
-        LiveFile LF (Name, 1);
+        LiveFile LF (Name);
         if (LF.Exists) {
             LiveFilesMtx.lock();
             LiveFiles [Name] = LF;
             LiveFilesMtx.unlock();
+        } else {
+            return;
         }
         if (!Recurse)
             return;
@@ -754,7 +756,7 @@ void ArchFileCreate::Create (InodeInfo *Inode) {
         }
 
         string FInfo;
-        bool   KeepBaseFinfo = true;
+        bool KeepBaseFinfo = true;
 
         if (DoFileRead) {
             // actually read data from live file

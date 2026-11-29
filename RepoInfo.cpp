@@ -8,7 +8,9 @@
 namespace fs = std::filesystem;
 
 RepoInfo::RepoInfo (const string &name) {
-    Name = (name);
+    Name = name;
+
+    // open or create the repository
     if (!fs::is_directory (Name)) {
         if (O.Operation == O.DoInit) {
             Utils::CreateDir (Name);
