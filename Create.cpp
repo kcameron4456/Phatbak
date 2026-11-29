@@ -111,21 +111,13 @@ void Create::DoCreate (const string &Name, bool Recurse) {
     vecstr Subs = LF->GetSubs();
 
     // create the archived file
-    function <void()> Task = [=](){AF->Create(INode);};
+    function <void()> Task = [=]() {
+        AF->Create(INode);
+    };
     ThreadPool.Execute (Task, 0);
 
     // create sub dirs/files
     if (Recurse) {
-        // ignore caches if desired
-        if (O.ExcludeCaches)
-            for (auto Sub : Subs)
-                if (IsCacheDirTag (Sub)) {
-                    Subs.clear();
-                    if (O.KeepExcludeTags)
-                        Subs.push_back (Sub);
-                    break;
-                }
-
         // archive the children
         for (auto &Sub : Subs) {
             function <void()> Task = [=,this]() {
