@@ -1,4 +1,4 @@
-DEFTARGS = PhatBak PhatBak.1
+DEFTARGS = PhatBak PhatBak.1 README.md
 
 MYCFLAGS  = -Wall -Werror -Wno-error=parentheses
 #MYCFLAGS += -rdynamic
@@ -48,6 +48,9 @@ endif
 
 PhatBak.1: AnnotateManPage PhatBak.man.in
 	AnnotateManPage PhatBak.man.in > $@
+
+README.md: AnnotateREADME README.md.in PhatBak.1
+	AnnotateREADME README.md.in > $@
 
 .PHONY: clean
 clean:
