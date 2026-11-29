@@ -209,8 +209,8 @@ vecstr LiveFile::GetSubs (Opts &O) {
                 Subs.clear();
                 if (O.KeepExcludeTags) {
                     Subs.push_back (Sub);
-                    break;
                 }
+                break;
             }
         }
     }
