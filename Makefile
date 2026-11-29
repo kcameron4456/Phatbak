@@ -1,4 +1,4 @@
-DEFTARGS = PhatBak
+DEFTARGS = PhatBak PhatBak.1
 
 MYCFLAGS  = -Wall -Werror -Wno-error=parentheses
 #MYCFLAGS += -rdynamic
@@ -45,6 +45,9 @@ Opts.o: Version.h
 ifndef MAKEPP_VERSION
 PhatBak: PhatBak.o Archive.o BlockList.o BusyLock.o Comp.o Create.o Extract.o Hash.o LiveFile.o Logging.o Opts.o RepoInfo.o ThreadPool.o Utils.o
 endif
+
+PhatBak.1: AnnotateManPage PhatBak.man.in
+	AnnotateManPage PhatBak.man.in > $@
 
 .PHONY: clean
 clean:

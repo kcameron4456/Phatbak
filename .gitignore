@@ -1,6 +1,7 @@
 .makepp
 *.o
 Version.h
+PhatBak.1
 .gdb_history
 XXX*
 PhatBak
