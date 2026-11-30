@@ -207,9 +207,8 @@ vecstr LiveFile::GetSubs (Opts &O) {
         for (auto Sub: Subs) {
             if (IsCacheDirTag (Sub)) {
                 Subs.clear();
-                if (O.KeepExcludeTags) {
+                if (O.KeepExcludeTags)
                     Subs.push_back (Sub);
-                }
                 break;
             }
         }

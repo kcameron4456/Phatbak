@@ -427,6 +427,10 @@ void ArchiveRead::DoCompareJob (const FileListEntry &RF, LiveFile &LF) {
 }
 
 void ArchiveRead::DoCompare () {
+    // select which files/dirs to compare
+    // use file/dirs from archive if not on the current command line
+    vecstr SelFileArgs = ::O.FileArgs.size() ? ::O.FileArgs : O.FileArgs;
+
     // create a map of all files in the archive
     map <string, FileListEntry> RepoFiles;
     string Line;
@@ -434,11 +438,16 @@ void ArchiveRead::DoCompare () {
     while (getline (ListFile, Line)) {
         LineCount ++;
         FileListEntry ListEntry = ParseListLine (Line, LineCount);
-        RepoFiles [ListEntry.Name] = ListEntry;
+        string Name = ListEntry.Name;
+        // select files which match at least one file/dir option
+        for (auto &FileArg : SelFileArgs)
+            if (Name.find (FileArg) == 0)
+                RepoFiles [ListEntry.Name] = ListEntry;
     }
-
-    // use file/dirs from archive if not on the current command line
-    vecstr FileArgsRaw = ::O.FileArgs.size() ? ::O.FileArgs : O.FileArgs;
+    if  (!RepoFiles.size()) {
+        WARN ("No entries in the archive match file argument: %s\n", JoinStrs(SelFileArgs).c_str());
+        return;
+    }
 
     // Create a map of all the live files to be compared
     // also sub dirs
@@ -463,7 +472,7 @@ void ArchiveRead::DoCompare () {
             ThreadPool.Execute (LFBuildSub);
         }
     };
-    for (auto FileArg : O.FileArgs) {
+    for (auto FileArg : SelFileArgs) {
         LFBuild (FileArg, 1);
     }
     ThreadPool.WaitIdle();

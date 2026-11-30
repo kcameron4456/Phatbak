@@ -179,6 +179,14 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
         FileArgsMap[CanFile] = 1;
     }
 
+    // check for nonexistent file/dir args
+    bool AllowNonExistent = Operation == DoExtract ||
+                            Operation == DoTest;
+    if (FileArgs.size())
+        for (auto &FileArg : FileArgs)
+            if (!fs::exists (FileArg) && !AllowNonExistent)
+                THROW_PBEXCEPTION ("Nonexistent file/dir: %s\n", FileArg.c_str());
+
     // eliminate args that are included in within directories of other args
     // multiple passes are needed to handle complex cases of overlaps
     map <string, bool> FileArgRootsMap;
@@ -221,23 +229,6 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
     FileArgRoots.clear();
     for (auto &[FileArgRoot, B] : FileArgRootsMap) {
         FileArgRoots.push_back (FileArgRoot);
-    }
-
-    // make sure all the files/dirs exist
-    if (Operation != DoExtract) {
-        vecstr VettedFiles;
-        for (auto &FileArg : FileArgs)
-            if (fs::exists (FileArg))
-                VettedFiles.push_back(FileArg);
-            else
-                WARN ("Ignoring nonexistent file/dir: %s\n", FileArg.c_str());
-        FileArgs = VettedFiles;
-    }
-
-    // make sure file/dirs are given, if needed
-    if (Operation == DoCreate) {
-        if (!FileArgs.size())
-            THROW_PBEXCEPTION ("No valid input files/dirs\n");
     }
 }
 
