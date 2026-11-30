@@ -6,7 +6,7 @@ use warnings;
 $| = 1;
 
 my $ManText = `man --pager=cat PhatBak`;
-$ManText = "'''\n" . $ManText . "'''\n";
+$ManText = "```\n" . $ManText . "```\n";
 
 while (<>) {
     if (/.*::InsertManPage.*/) {

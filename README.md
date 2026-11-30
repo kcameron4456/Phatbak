@@ -9,7 +9,7 @@ Features:
     Archive format in human-readable form  
   
   
-'''
+```
 man(1)                                                                   PhatBak man page                                                                  man(1)
 
 NAME
@@ -113,4 +113,4 @@ AUTHOR
        Kevin Cameron (phatbak@cameronfamily.org)
 
 v0.7.1                                                                      2026/11/30                                                                     man(1)
-'''
+```
