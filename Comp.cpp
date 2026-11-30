@@ -4,7 +4,7 @@
 
 #include <stdlib.h>
 #include <zstd.h>
-#include <lz4.h>
+#include <lz4frame.h>
 
 eCompType Comp::CompNameToEnum (const string &Name) {
     for (int i = 0; i < CompType_NULL; i++) {
@@ -73,7 +73,7 @@ void Comp::Compress_ZSTD (const string &InStr, string &OutStr) {
     OutStr.resize(ZSTD_COMPRESSBOUND(InStr.size()));
     auto CompSize = ZSTD_compress (OutStr.data(), OutStr.size(), InStr.data(), InStr.size(), O.CompLevel);
     if (ZSTD_isError(CompSize))
-        THROW_PBEXCEPTION ("ZSTD Compress error: %s\n", ZSTD_getErrorName (CompSize));
+        THROW_PBEXCEPTION ("ZSTD Compress error: %s", ZSTD_getErrorName (CompSize));
     OutStr.resize (CompSize);
 }
 
@@ -95,7 +95,7 @@ void Comp::DeCompress_ZSTD (const string &InStr, string &OutStr) {
         out_buf = {OutStr.data(), TotalAlloc, TotalOut};
         int RVal = ZSTD_decompressStream(ZSTD, &out_buf, &in_buf);
         if (ZSTD_isError(RVal))
-            THROW_PBEXCEPTION ("ZSTD Decompress error: %s\n", ZSTD_getErrorName (RVal));
+            THROW_PBEXCEPTION ("ZSTD Decompress error: %s", ZSTD_getErrorName (RVal));
 
         TotalOut     = out_buf.pos;
         TotalAlloc  += AllocAmt;
@@ -107,18 +107,60 @@ void Comp::DeCompress_ZSTD (const string &InStr, string &OutStr) {
 }
 
 void Comp::Compress_LZ4 (const string &InStr, string &OutStr) {
-    OutStr.resize(LZ4_compressBound(InStr.size()));
-    auto CompSize = LZ4_compress_fast (InStr.data(), OutStr.data(), InStr.size(), OutStr.size(), O.CompLevel);
-    if (CompSize <= 0)
-        THROW_PBEXCEPTION ("LZ4 Compress error: %d\n", CompSize);
+    // set up frame
+    LZ4F_frameInfo_t LZ4_FrameInfo    = LZ4F_INIT_FRAMEINFO;
+    LZ4_FrameInfo.blockSizeID         = LZ4F_max1MB;
+    LZ4_FrameInfo.blockMode           = LZ4F_blockLinked;
+    LZ4_FrameInfo.contentChecksumFlag = LZ4F_noContentChecksum;
+    LZ4_FrameInfo.blockChecksumFlag   = LZ4F_blockChecksumEnabled;
+
+    LZ4F_preferences_t LZ4_Preferences = LZ4F_INIT_PREFERENCES;
+    LZ4_Preferences.frameInfo          = LZ4_FrameInfo;
+    LZ4_Preferences.compressionLevel   = O.CompLevel;
+
+    //// Resize output buffer to fit max size of compressor output
+    int OutBufSize = LZ4F_compressFrameBound(InStr.size(), &LZ4_Preferences);
+    OutStr.resize (OutBufSize);
+
+    //// Compress
+    int CompSize = LZ4F_compressFrame (OutStr.data(), OutBufSize, InStr.data(), InStr.size(), &LZ4_Preferences);
+    if (LZ4F_isError (CompSize))
+        THROW_PBEXCEPTION ("lz4 compression error: %s", LZ4F_getErrorName(CompSize));
     OutStr.resize (CompSize);
 }
 
 void Comp::DeCompress_LZ4 (const string &InStr, string &OutStr) {
-    OutStr.resize(O.ChunkSize);
-    int DecompSize = LZ4_decompress_safe (InStr.data(), OutStr.data(), InStr.size(), O.ChunkSize);
-    if (DecompSize <= 0)
-        THROW_PBEXCEPTION ("LZ4 Decompress error: %d\n", DecompSize);
-    OutStr.resize(DecompSize);
+    LZ4F_dctx *LZ4;
+    auto LZ4F_Code = LZ4F_createDecompressionContext (&LZ4, LZ4F_VERSION);
+    if (LZ4F_isError (LZ4F_Code)) {
+        THROW_PBEXCEPTION ("Can't create lz4 decompression context: %s", LZ4F_getErrorName(LZ4F_Code));
+        exit (1);
+    }
+    const LZ4F_decompressOptions_t LZ4_DecompOpts = {0,0,0,0};
+
+    // loop until decompression is complete
+    int    AllocAmt   = O.ChunkSize;
+    int    TotalIn    = 0;
+    int    TotalOut   = 0;
+    int    TotalAlloc = 0;
+    do {
+        TotalAlloc     += AllocAmt;
+        OutStr.resize (TotalAlloc);
+
+        size_t InBytes  = InStr.size() - TotalIn;
+        size_t OutBytes = TotalAlloc   - TotalOut;
+
+        LZ4F_Code = LZ4F_decompress (LZ4, OutStr.data()+TotalOut, &OutBytes, InStr.data()+TotalIn, &InBytes, &LZ4_DecompOpts);
+        if (LZ4F_isError (LZ4F_Code))
+            THROW_PBEXCEPTION ("Decompression Error: %s", LZ4F_getErrorName(LZ4F_Code));
+
+        TotalIn  += InBytes;
+        TotalOut += OutBytes;
+    } while (LZ4F_Code);
+    OutStr.resize (TotalOut);
+
+    LZ4F_Code = LZ4F_freeDecompressionContext (LZ4);
+    if (LZ4F_isError (LZ4F_Code))
+        THROW_PBEXCEPTION ("Can't free lz4 decompression context: %s", LZ4F_getErrorName(LZ4F_Code));
 }
 

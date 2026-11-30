@@ -77,8 +77,8 @@ OPTIONS
             Type of compression to use. One of "none, zstd, lz4".  Defaults to "zstd".  Use "none" for uncompressed archive.
        --CompLevel <level>
             Amount of compression effort to use.  Defaults to "2".
-            For zstd, valid efforts are 1 to 22.    Higher numbers give better compression but slower speed.
-            For lz4,  valid efforts are 1 to 65535. Higher numbers give faster speed but worse compression.
+            For zstd, valid efforts are 1 to 22. Higher numbers give better compression but slower speed.
+            For lz4,  valid efforts are 1 to 12. Higher numbers give faster speed but worse compression.
        --HashType <type>
             Type of hash to use.  Supported hashes are "MD5", "CRC32", "SHA1", "SHA256", and "SHA512".  Defaults to "MD5".
        --ChunkSize <size>

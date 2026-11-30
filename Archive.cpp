@@ -477,9 +477,10 @@ void ArchiveRead::DoCompare () {
     }
     ThreadPool.WaitIdle();
 
-    // add dir roots
-    for (auto &FileArg : O.FileArgRoots)
-        LFBuild (FileArg, 0);
+    // add dir roots when comparing whole archive
+    if (!SelFileArgs.size())
+        for (auto &FileArg : O.FileArgRoots)
+            LFBuild (FileArg, 0);
 
    // find files which exist on both archive and disk
    // warn for files which don't exist on both

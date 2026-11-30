@@ -9,4 +9,5 @@ UtilsTest
 TestBLockList
 TestUtils
 TestACL
-PhatBakExtract
+TestLz4
+PhatBakExtract*

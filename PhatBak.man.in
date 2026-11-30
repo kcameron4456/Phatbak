@@ -104,9 +104,9 @@ Type of compression to use. One of "none, zstd, lz4".  Defaults to "zstd".  Use 
 .in +.5i
 Amount of compression effort to use.  Defaults to "2".
 .br
-For zstd, valid efforts are 1 to 22.    Higher numbers give better compression but slower speed.
+For zstd, valid efforts are 1 to 22. Higher numbers give better compression but slower speed.
 .br
-For lz4,  valid efforts are 1 to 65535. Higher numbers give faster speed but worse compression.
+For lz4,  valid efforts are 1 to 12. Higher numbers give faster speed but worse compression.
 .in -.5i
 --HashType <type>
 .in +.5i
