@@ -112,5 +112,5 @@ BUGS
 AUTHOR
        Kevin Cameron (phatbak@cameronfamily.org)
 
-v0.7                                                                        2026/11/29                                                                     man(1)
+v0.7.1                                                                      2026/11/30                                                                     man(1)
 
