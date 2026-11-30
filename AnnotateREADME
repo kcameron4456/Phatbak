@@ -6,11 +6,15 @@ use warnings;
 $| = 1;
 
 my $ManText = `man --pager=cat PhatBak`;
-$ManText = ">man PhatBak\n$ManText";
+$ManText = "'''\n" . $ManText . "'''\n";
 
 while (<>) {
-    s/^.*::InsertManPage.*/$ManText/;
-    print;
+    if (/.*::InsertManPage.*/) {
+        print $ManText;
+    } else {
+        chomp;
+        print "$_  \n";
+    }
 }
 
 0;

@@ -1,15 +1,15 @@
-PhatBak is a file backup utility for Linux and similar operating systems.
-
-Features:
-    Easy to use
-    Automatic incremental backups
-    Uses hard links to reduce redundant data storage
-    Written in compiled language (C++)
-    Multi-threaded
-    Archive format in human-readable form
-
-
->man PhatBak
+PhatBak is a file backup utility for Linux and similar operating systems.  
+  
+Features:  
+    Easy to use  
+    Automatic incremental backups  
+    Uses hard links to reduce redundant data storage  
+    Written in compiled language (C++)  
+    Multi-threaded  
+    Archive format in human-readable form  
+  
+  
+'''
 man(1)                                                                   PhatBak man page                                                                  man(1)
 
 NAME
@@ -113,4 +113,4 @@ AUTHOR
        Kevin Cameron (phatbak@cameronfamily.org)
 
 v0.7.1                                                                      2026/11/30                                                                     man(1)
-
+'''
