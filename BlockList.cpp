@@ -60,7 +60,7 @@ void BlockList::Free (i64 BlkIdx) {
     i64 RangeIdx = FindRange (BlkIdx);
     if (RangeIdx < 0)
         THROW_PBEXCEPTION ("BlockList::Free (%s) Attempt to free unallocated index: %" PRId64, TopDir.c_str(), BlkIdx);
-    BlockRangeTuple &Range = Ranges[RangeIdx];
+    auto &Range = Ranges[RangeIdx];
     assert (BlkIdx >= Range.min && BlkIdx <= Range.max);
 
     if (Range.min == BlkIdx) {
@@ -77,10 +77,10 @@ void BlockList::Free (i64 BlkIdx) {
         Ranges.insert (Ranges.begin()+RangeIdx+1, RNext);
 
         // insert may have broken the previous Range reference
-        Range = Ranges[RangeIdx];
+        auto &OGRange = Ranges[RangeIdx];
 
         // remove the Block from the range
-        Range.max = BlkIdx-1;
+        OGRange.max = BlkIdx-1;
     }
 
     // delete the range if its empty

@@ -2,67 +2,77 @@
 #include "Logging.h"
 #include "Opts.h"
 
-#include <map>
+#include <set>
 #include <random>
 #include <iterator>
 #include <inttypes.h>
 
 BlockList                     List ("Test");
-map <i64, bool>               Allocated, UnAllocated;
+set <i64>                     Allocated, UnAllocated;
 default_random_engine         generator (12345);
+int                           TestCounter;
 int                           ComIdx;
-int                           PreAllocSize = 100, PreAllocMax = 1000;
+const char*                   ComIdxNames [3] = {"DoAlloc", "DoFree ", "DoMark "};
+int                           MaxIdx = 100;
+
+#define MYDBG(...) { if (O.DebugPrint) { \
+    char Msg [2000]; \
+    snprintf (Msg, 2000, __VA_ARGS__);  \
+    DBG ("Count:%d Op:%s >> %s", TestCounter, ComIdxNames[ComIdx], Msg); \
+}}
+
+i64 RandomSetSelect (set <i64> &Set) {
+    if (!Set.size())
+        return -1;
+    uniform_int_distribution<int> distribution(0,Set.size()-1);
+    int Offset = distribution(generator);
+    auto it = Set.begin();
+    advance (it, Offset);
+    return (*it);
+}
 
 void DoAlloc () {
     i64 Idx = List.Alloc();
-    DBG ("%d: Allocated : %" PRId64 "\n", ComIdx, Idx);
+    MYDBG ("%s: Allocated : %" PRId64 "\n", ComIdxNames[ComIdx], Idx);
 
-    if (Allocated.find(Idx) != Allocated.end())
-        THROW_PBEXCEPTION ("Alloc returned already allocated index: %d", Idx);
+    if (Allocated.count(Idx))
+        THROW_PBEXCEPTION ("Alloc returned already in Allocated set: %d", Idx);
+    Allocated.insert(Idx);
 
-     Allocated        [Idx] = 1;
-    UnAllocated.erase (Idx);
+    if (UnAllocated.count(Idx))
+        UnAllocated.erase (Idx);
 }
 
 void DoFree () {
-    if (!Allocated.size())
+    i64 ToFree = RandomSetSelect (Allocated);
+    if (ToFree < 0)
         return;
-    uniform_int_distribution<int> distribution (0,Allocated.size()-1);
-    i64 ToFreeDelta = distribution (generator);
 
-    auto Itr = Allocated.begin();
-    advance (Itr, (long unsigned)ToFreeDelta);
-    i64 ToFree = Itr->first;
+    MYDBG ("%s: Freeing   : %" PRId64 "\n", ComIdxNames[ComIdx], ToFree);
 
-    if (!Allocated [ToFree])
-        THROW_PBEXCEPTION ("Selected bad index to free: %" PRId64, ToFree);
-    DBG ("%d: Freeing   : %" PRId64 "\n", ComIdx, ToFree);
+    List.Free (ToFree);
 
-    List.Free         (ToFree);
+    UnAllocated.insert(ToFree);
       Allocated.erase (ToFree);
-    UnAllocated       [ToFree] = 1;
 }
 
 void DoMark () {
-    if (!UnAllocated.size())
+    i64 ToMark = RandomSetSelect (UnAllocated);
+    if (ToMark < 0)
         return;
-    uniform_int_distribution<int> distribution (0,UnAllocated.size()-1);
-    i64 ToMarkDelta = distribution (generator);
 
-    auto Itr = UnAllocated.begin();
-    advance (Itr, (long unsigned)ToMarkDelta);
-    i64 ToMark = Itr->first;
-    DBG ("%d: Marking   : %" PRId64 "\n", ComIdx, ToMark);
+    MYDBG ("%s: Marking   : %" PRId64 "\n", ComIdxNames[ComIdx], ToMark);
+    List.MarkAllocated (ToMark);
 
-    List.MarkAllocated  (ToMark);
-      Allocated         [ToMark] = 1;
-    UnAllocated.erase   (ToMark);
+      Allocated.insert(ToMark);
+    UnAllocated.erase (ToMark);
 }
 
-void DoTestSize () {
-    i64 ListSize  = List.CountAllocated();
-    i64 AllocSize = Allocated.size();
-    DBG ("%d: ListSize = %d, AllocSize=%d\n", ComIdx, (int)ListSize, (int)AllocSize);
+void StatusCheck () {
+    i64 ListSize    = List.CountAllocated();
+    i64 AllocSize   = Allocated.size();
+    i64 UnAllocSize = UnAllocated.size();
+    MYDBG ("ListSize = %d, AllocSize=%d UnAllocSize=%d\n", (int)ListSize, (int)AllocSize, (int)UnAllocSize);
     if (ListSize != AllocSize)
         THROW_PBEXCEPTION ("Allocation counts don't match:  Found:%" PRId64 " Expected:%" PRId64, ListSize, AllocSize);
 }
@@ -70,39 +80,45 @@ void DoTestSize () {
 int main (int argc, char **argv) {
     O.BlockNumModulus = 100;
     O.DebugPrint = 0;
-
-    int count = 1000000;
-    for (int i = 1; i < argc; i++) {
-        if (string ("-c") == argv[i])
-            count = stoi (string (argv[++i]), NULL, 10);
-        if (string ("-p") == argv[i])
-            PreAllocSize = stoi (string (argv[++i]), NULL, 10);
-        if (string ("-m") == argv[i])
-            PreAllocMax = stoi (string (argv[++i]), NULL, 10);
-        else if (string ("-d") == argv[i])
-            O.DebugPrint = 1;
-    }
-
-    generator.seed (1234);
-
-    for (int i = 0; i < PreAllocSize; i++) {
-        uniform_int_distribution<int> distribution(0,PreAllocMax);
-        UnAllocated [distribution(generator)] = 1;
-    }
+    u64 RandSeed = 1234;
 
     try {
-        uniform_int_distribution<int> distribution(0,2);
+        int TestCount = 1000000;
+        for (int i = 1; i < argc; i++) {
+            if (string ("-c") == argv[i])
+                TestCount = stoi (string (argv[++i]), NULL, 10);
+            else if (string ("-m") == argv[i])
+                MaxIdx = stoi (string (argv[++i]), NULL, 10);
+            else if (string ("-s") == argv[i])
+                RandSeed = stoull (string (argv[++i]), NULL, 10);
+            else if (string ("-d") == argv[i])
+                O.DebugPrint = 1;
+            else
+                THROW_PBEXCEPTION ("Unrecognized argument: %s", argv[i]);
+        }
 
-        for (ComIdx = 1; ComIdx <= count; ComIdx++) {
-            int op = distribution(generator);
-            switch (op) {
+        MYDBG ("TestCount:%d MaxIdx:%d Seed:%lu\n", TestCount, MaxIdx, RandSeed);
+
+        generator.seed (RandSeed);
+
+        // generate list of unallocated blocks
+        for (int i = 0; i <= MaxIdx; i++) {
+            UnAllocated.insert(i);
+        }
+
+        // main test loop
+        // try randomized alloc, free, mark
+        uniform_int_distribution<int> distribution(0,2);
+        for (TestCounter = 1; TestCounter <= TestCount; TestCounter++) {
+            ComIdx = distribution(generator);
+            switch (ComIdx) {
                 case 0 : DoAlloc(); break;
                 case 1 : DoFree (); break;
                 case 2 : DoMark (); break;
-                default: THROW_PBEXCEPTION ("Bad Op: %d", op);
+                default: THROW_PBEXCEPTION ("Bad ComIdx: %d", ComIdx);
             }
 
-            DoTestSize ();
+            StatusCheck ();
         }
     }
 
