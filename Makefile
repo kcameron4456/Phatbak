@@ -14,8 +14,10 @@ CXXFLAGS =
 CPPVERSION = -std=c++23
 CPPFLAGS += $(CPPVERSION) $(MYCFLAGS)
 CC        = g++
-LDFLAGS  += $(CPPVERSION) -lpthread -lstdc++fs -lmhash
+LDFLAGS  += $(CPPVERSION)
 LDFLAGS  += -rdynamic
+LDLIBS   += -lpthread
+LDLIBS   += -lmhash
 LDLIBS   += -lzstd -llz4
 LDLIBS   += -lstdc++exp # needed for now for c++23 stdlib stacktrace
 LDLIBS   += -lacl
