@@ -762,7 +762,8 @@ void ArchFileCreate::Create (InodeInfo *Inode) {
 
             // if the file stats aren't too different, we don't have to compare file contents
             DoFileRead =            ListEntry.Stats.st_size != BaseFileEntry.Stats.st_size
-                || !TimeSpecsEqual (ListEntry.Stats.st_mtim  , BaseFileEntry.Stats.st_mtim);
+                || !TimeSpecsEqual (ListEntry.Stats.st_mtim  , BaseFileEntry.Stats.st_mtim)
+                || O.ForceRead;
         }
 
         string FInfo;

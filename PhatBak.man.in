@@ -132,6 +132,10 @@ Causes PhatBak to exclude contents of directories in which a properly formatted 
 .in +.5i
 When --exclude-caches is given, backup only CACHEDIR.TAG in cache directories.
 .in -.5i
+--ForceRead
+.in +.5i
+During create op, forces files to be read from disk even if the modification time matches the base archive.
+.in -.5i
 -h
 .br
 -help

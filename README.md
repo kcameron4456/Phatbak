@@ -92,6 +92,8 @@ OPTIONS
             Causes PhatBak to exclude contents of directories in which a properly formatted CACHEDIR.TAG file exists.
        --keep-exclude-tags
             When --exclude-caches is given, backup only CACHEDIR.TAG in cache directories.
+       --ForceRead
+            During create op, forces files to be read from disk even if the modification time matches the base archive.
        -h
        -help
        --help
@@ -112,5 +114,5 @@ BUGS
 AUTHOR
        Kevin Cameron (phatbak@cameronfamily.org)
 
-v0.7.1                                                                      2026/11/30                                                                     man(1)
+v0.7.2                                                                      2026/11/30                                                                     man(1)
 ```

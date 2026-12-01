@@ -130,6 +130,7 @@ void Opts::ParseCmdLine (const int argc, const char *argv[]) {
         PARSE_MinusStr ("--BaseArchive"      , BaseArchive    , )
         PARSE_MinusFlg ("--exclude-caches"   , ExcludeCaches  , ) // keep borg names for these args
         PARSE_MinusFlg ("--keep-exclude-tags", KeepExcludeTags, )
+        PARSE_MinusFlg ("--ForceRead"        , ForceRead      , )
         PARSE_MinusFlg ("-h"                 , TmpBool        , PrintHelp();)
         PARSE_MinusFlg ("-help"              , TmpBool        , PrintHelp();)
         PARSE_MinusFlg ("--help"             , TmpBool        , PrintHelp();)
@@ -273,6 +274,7 @@ string Opts::OptsString () {
     F << "   ShowFiles       = " << ShowFiles                    << endl;
     F << "   ExcludeCaches   = " << ExcludeCaches                << endl;
     F << "   KeepExcludeTags = " << KeepExcludeTags              << endl;
+    F << "   ForceRead       = " << ForceRead                    << endl;
     F << "   DebugPrint      = " << DebugPrint                   << endl;
     return F.str();
 }
