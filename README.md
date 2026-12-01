@@ -7,6 +7,7 @@ Features:
     Written in compiled language (C++)  
     Multi-threaded  
     Archive format in human-readable form  
+    Usage and command line are similar to borg backup  
   
   
 ```
